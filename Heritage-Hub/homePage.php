@@ -16,7 +16,7 @@ $featuredAttractions = getAttractions(true);
 $cuisines = getCuisines();
 
 // Get traditional games
-$traditionalGames = getTraditionalGames();
+$traditionalGames = getTraditionalAttires();
 
 // Get today's event
 $todaysEvent = getTodaysEvent();
@@ -24,18 +24,24 @@ $todaysEvent = getTodaysEvent();
 // Get upcoming events
 $upcomingEvents = getUpcomingEvents(3);
 
-// Function to format dates
-function formatEventDate($startDate, $endDate) {
-    $startFormatted = date('M j', strtotime($startDate));
-    
-    if ($endDate === $startDate) {
-        return $startFormatted;
+?>
+
+<?php
+// Connect to database (assuming $conn is already available)
+$today = date('Y-m-d'); // Dynamically gets today's date, e.g., "2025-05-02"
+
+// Query to get upcoming events where start_date is today or later
+$upcomingQuery = "SELECT * FROM cultural_events WHERE start_date >= '$today' ORDER BY start_date ASC LIMIT 3";
+$upcomingResult = mysqli_query($conn, $upcomingQuery);
+
+$upcomingEvents = [];
+if ($upcomingResult && mysqli_num_rows($upcomingResult) > 0) {
+    while ($row = mysqli_fetch_assoc($upcomingResult)) {
+        $upcomingEvents[] = $row;
     }
-    
-    $endFormatted = date('M j', strtotime($endDate));
-    return $startFormatted . '-' . $endFormatted;
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -124,35 +130,6 @@ function formatEventDate($startDate, $endDate) {
         width: 100%;
     }
 
-    /* Language Selector */
-    .lang-selector {
-        position: fixed;
-        top: 90px;
-        right: 20px;
-        z-index: 999;
-        background-color: white;
-        padding: 10px 15px;
-        box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
-        border-radius: 12px;
-        transition: all 0.3s ease;
-    }
-
-    .lang-selector select {
-        background-color: var(--light);
-        color: var(--dark);
-        padding: 8px 12px;
-        font-size: 14px;
-        border: 1px solid var(--accent);
-        border-radius: 8px;
-        outline: none;
-        cursor: pointer;
-        transition: all 0.3s ease;
-    }
-
-    .lang-selector select:hover {
-        border-color: var(--primary);
-    }
-
     /* Hero Section */
     .hero-section {
         height: 100vh;
@@ -222,7 +199,7 @@ function formatEventDate($startDate, $endDate) {
         border: none;
         display: inline-block;
         box-shadow: 0 4px 15px rgba(230, 57, 70, 0.3);
-        animation: pulse 2s infinite;
+        animation: puls 2s infinite;
     }
 
     .event-btn:hover {
@@ -232,7 +209,7 @@ function formatEventDate($startDate, $endDate) {
         color: white;
     }
 
-    @keyframes pulse {
+    @keyframes puls {
         0% {
             transform: scale(1);
         }
@@ -408,7 +385,7 @@ function formatEventDate($startDate, $endDate) {
         margin: 15px;
         transition: all 0.3s ease;
         background: white;
-        height: 350px;
+        height: 400px;
         position: relative;
     }
 
@@ -419,7 +396,7 @@ function formatEventDate($startDate, $endDate) {
 
     .attraction-img {
         width: 100%;
-        height: 260px;
+        height: 200px;
         object-fit: cover;
     }
 
@@ -544,6 +521,9 @@ function formatEventDate($startDate, $endDate) {
         height: 100%;
         object-fit: cover;
         filter: brightness(0.8);
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
     }
 
     .cuisine-content {
@@ -646,165 +626,282 @@ function formatEventDate($startDate, $endDate) {
         transform: translateY(-3px);
     }
 
-    /* Traditional Games Section
-    .games {
-        background-color: white;
+    /* Updated Traditional Attires Section Styling */
+    .section.attires {
+        padding: 80px 0;
+        background-color: #f9f5f0;
+        position: relative;
     }
 
-    .game-card {
-        background: white;
-        border-radius: 15px;
+    .attire-card {
+        background: #fff;
+        border-radius: 10px;
         overflow: hidden;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-        margin-bottom: 30px;
-        transition: all 0.3s ease;
-        height: 100%;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        height: 450px;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
 
-    .game-card:hover {
+    .attire-card:hover {
         transform: translateY(-10px);
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
     }
 
-    .game-img-container {
-        width: 100%;
-        height: 200px;
+    .attire-img-container {
+        height: 250px;
         overflow: hidden;
     }
 
-    .game-img {
+    .attire-img {
         width: 100%;
-        height: 100%;
+        height: 250px;
         object-fit: cover;
-        transition: all 0.5s ease;
+        transition: transform 0.5s ease;
     }
 
-    .game-card:hover .game-img {
+    .attire-card:hover .attire-img {
         transform: scale(1.1);
     }
 
-    .game-info {
-        padding: 25px;
+    .attire-info {
+        padding: 20px;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
     }
 
-    .game-info h3 {
+    .attire-info h3 {
+        color: #8b4513;
         font-size: 1.5rem;
         margin-bottom: 10px;
-        color: var(--dark);
-        font-weight: 700;
+        font-weight: 600;
     }
 
-    .game-info p {
-        color: #777;
+    .attire-info p {
+        color: #666;
         font-size: 0.95rem;
         line-height: 1.6;
         margin-bottom: 15px;
+        flex-grow: 1;
     }
 
-    .game-read-more {
-        color: var(--primary);
+    .attire-read-more {
+        color: #e6a157;
         font-weight: 600;
         text-decoration: none;
         display: inline-flex;
         align-items: center;
-        transition: all 0.3s ease;
+        transition: color 0.3s ease;
+        margin-top: auto;
     }
 
-    .game-read-more i {
+    .attire-read-more i {
         margin-left: 5px;
-        transition: all 0.3s ease;
+        transition: transform 0.3s ease;
     }
 
-    .game-read-more:hover {
-        color: var(--dark);
+    .attire-read-more:hover {
+        color: #8b4513;
     }
 
-    .game-read-more:hover i {
+    .attire-read-more:hover i {
         transform: translateX(5px);
-    } */
-
-    /* Games Carousel Styling */
-    .games-carousel {
-        position: relative;
-        padding: 0 50px;
-        margin-bottom: 40px;
     }
 
-    #gamesTrack {
-        flex-wrap: nowrap;
-        overflow-x: hidden;
-        scrollbar-width: none;
-        /* Firefox */
-        -ms-overflow-style: none;
-        /* IE and Edge */
-        transition: transform 0.5s ease;
-    }
-
-    #gamesTrack::-webkit-scrollbar {
-        display: none;
-        /* Chrome, Safari, Opera */
-    }
-
+    /* View More Card */
     .view-more-card {
-        height: 100%;
-        border-radius: 15px;
+        background: linear-gradient(135deg, #e6a157, #8b4513);
+        color: white;
+        border-radius: 10px;
         overflow: hidden;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-        margin: 15px;
-        transition: all 0.3s ease;
-        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        height: 450px;
         display: flex;
-        align-items: center;
+        flex-direction: column;
         justify-content: center;
-        text-align: center;
-        height: 350px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
 
     .view-more-card:hover {
         transform: translateY(-10px);
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
     }
 
     .view-more-content {
         padding: 30px;
-        color: white;
+        text-align: center;
     }
 
     .view-more-content h3 {
         font-size: 2rem;
         font-weight: 700;
-        margin-bottom: 15px;
-        color: white;
+        margin-bottom: 20px;
     }
 
     .view-more-content p {
-        font-size: 1rem;
-        margin-bottom: 20px;
-        color: rgba(255, 255, 255, 0.9);
+        font-size: 1.1rem;
+        margin-bottom: 30px;
+        opacity: 0.9;
     }
 
     .view-more-btn {
         background-color: white;
-        color: var(--primary);
+        color: #8b4513;
         padding: 12px 25px;
         border-radius: 50px;
         text-decoration: none;
         font-weight: 600;
-        display: inline-block;
-        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        transition: background-color 0.3s ease, transform 0.3s ease;
+    }
+
+    .view-more-btn i {
+        margin-left: 10px;
+        transition: transform 0.3s ease;
     }
 
     .view-more-btn:hover {
-        background-color: var(--light);
-        transform: translateY(-3px);
-        box-shadow: 0 5px 15px rgba(255, 255, 255, 0.3);
-        color: var(--primary);
+        background-color: #f5f5f5;
+        transform: scale(1.05);
     }
 
-    /* Ensure all game cards have consistent height */
-    .game-card {
-        height: 350px;
-        margin: 15px;
+    .view-more-btn:hover i {
+        transform: translateX(5px);
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 992px) {
+
+        .attire-card,
+        .view-more-card {
+            height: 400px;
+        }
+
+        .attire-img-container {
+            height: 200px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .section.attires {
+            padding: 60px 0;
+        }
+
+        .attire-card,
+        .view-more-card {
+            margin-bottom: 20px;
+        }
+    }
+
+    /* Carousel Layout */
+    .attires-carousel {
+        position: relative;
+        padding: 0 40px;
+    }
+
+    .overflow-hidden {
+        overflow-x: hidden;
+    }
+
+    .flex-nowrap {
+        flex-wrap: nowrap;
+    }
+
+    #attiresTrack {
+        transition: transform 0.5s ease;
+    }
+
+    /* Navigation Arrows */
+    .carousel-arrows {
+        display: flex;
+        justify-content: center;
+        margin-top: 30px;
+        gap: 20px;
+    }
+
+    .arrow-btn {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background-color: #fff;
+        border: 2px solid #e6a157;
+        color: #e6a157;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .arrow-btn:hover {
+        background-color: #e6a157;
+        color: white;
+    }
+
+    .arrow-btn:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(230, 161, 87, 0.3);
+    }
+
+    #attiresTrack {
+        display: flex;
+        overflow-x: auto;
+        scroll-behavior: smooth;
+        gap: 20px;
+        padding-bottom: 10px;
+    }
+
+    .attire-card,
+    .view-more-card {
+        flex: 0 0 auto;
+        min-width: 280px;
+    }
+
+
+    /* Responsive Adjustments */
+    @media (max-width: 992px) {
+
+        .attire-card,
+        .view-more-card {
+            height: 400px;
+        }
+
+        .attire-img-container {
+            height: 200px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .section.attires {
+            padding: 60px 0;
+        }
+
+        .section-title h2 {
+            font-size: 2rem;
+        }
+
+        .attire-card,
+        .view-more-card {
+            margin: 10px;
+        }
+
+        .attire-info h3 {
+            font-size: 1.3rem;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .carousel-arrows {
+            margin-top: 20px;
+        }
+
+        .arrow-btn {
+            width: 40px;
+            height: 40px;
+        }
     }
 
     /* Events Section */
@@ -1074,6 +1171,122 @@ function formatEventDate($startDate, $endDate) {
         background-color: var(--dark);
     }
 
+    .game-launcher {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        z-index: 1000;
+    }
+
+    .game-launcher-pulse {
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: rgba(255, 87, 34, 0.3);
+        animation: pulse 2s infinite;
+        z-index: -1;
+        right: 5px;
+        bottom: 5px;
+    }
+
+    @keyframes pulse {
+        0% {
+            transform: scale(1);
+            opacity: 0.7;
+        }
+
+        70% {
+            transform: scale(1.5);
+            opacity: 0;
+        }
+
+        100% {
+            transform: scale(1);
+            opacity: 0;
+        }
+    }
+
+    .game-launcher-button {
+        display: flex;
+        align-items: center;
+        background: linear-gradient(135deg, #FF5722, #FF9800);
+        color: white;
+        border-radius: 50px;
+        padding: 12px 25px;
+        box-shadow: 0 4px 15px rgba(255, 87, 34, 0.4);
+        transition: all 0.3s ease;
+        text-decoration: none;
+        font-family: 'Playfair Display', serif;
+        font-weight: bold;
+    }
+
+    .game-launcher-button:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 7px 20px rgba(255, 87, 34, 0.6);
+        color: white;
+        text-decoration: none;
+    }
+
+    .game-launcher-button i {
+        font-size: 22px;
+        margin-right: 10px;
+        animation: wiggle 3s infinite;
+    }
+
+    @keyframes wiggle {
+
+        0%,
+        7% {
+            transform: rotateZ(0);
+        }
+
+        15% {
+            transform: rotateZ(-15deg);
+        }
+
+        20% {
+            transform: rotateZ(10deg);
+        }
+
+        25% {
+            transform: rotateZ(-10deg);
+        }
+
+        30% {
+            transform: rotateZ(6deg);
+        }
+
+        35% {
+            transform: rotateZ(-4deg);
+        }
+
+        40%,
+        100% {
+            transform: rotateZ(0);
+        }
+    }
+
+    .game-launcher-button span {
+        font-size: 16px;
+    }
+
+    /* For mobile devices */
+    @media (max-width: 768px) {
+        .game-launcher {
+            bottom: 20px;
+            right: 20px;
+        }
+
+        .game-launcher-button {
+            padding: 10px 15px;
+        }
+
+        .game-launcher-button span {
+            font-size: 14px;
+        }
+    }
+
     /* Footer */
     footer {
         background-color: var(--dark);
@@ -1273,10 +1486,13 @@ function formatEventDate($startDate, $endDate) {
                         <a class="nav-link" href="#cuisines">Cuisines</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="#games">Traditional Games</a>
+                        <a class="nav-link" href="#attires">Traditional Attires</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="#events">Events</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="videos.php"> Videos</a>
                     </li>
                     <?php if(isset($_SESSION['user_id'])): ?>
                     <li class="nav-item">
@@ -1294,17 +1510,6 @@ function formatEventDate($startDate, $endDate) {
             </div>
         </div>
     </nav>
-
-    <!-- Language Selector -->
-    <div class="lang-selector">
-        <select id="languageSelect">
-            <option value="en">English</option>
-            <option value="hi">Hindi</option>
-            <option value="ta">Tamil</option>
-            <option value="te">Telugu</option>
-            <option value="bn">Bengali</option>
-        </select>
-    </div>
 
     <!-- Hero Section -->
     <section class="hero-section" id="home">
@@ -1345,7 +1550,7 @@ function formatEventDate($startDate, $endDate) {
         </div>
     </div>
 
-    <!-- Attractions Section -->
+    <!-- attraction -->
     <section class="section attractions" id="attractions">
         <div class="container">
             <div class="section-title">
@@ -1361,18 +1566,34 @@ function formatEventDate($startDate, $endDate) {
                             <img src="<?php echo $attraction['image_path']; ?>" alt="<?php echo $attraction['name']; ?>"
                                 class="attraction-img">
                             <div class="attraction-caption">
+                                <h6><i class="fas fa-map-marker-alt"></i><?php echo $attraction['location']; ?></h6>
                                 <h3><?php echo $attraction['name']; ?></h3>
-                                <p><?php echo $attraction['description']; ?></p>
+                                <div class="description-container" style="text-align: left;">
+                                    <p class="short-description">
+                                        <?php 
+                                    if(strlen($attraction['description']) > 80) {
+                                        echo substr($attraction['description'], 0, 80) . '...';
+                                    } else {
+                                        echo $attraction['description'];
+                                    }
+                                    ?>
+                                    </p>
+                                    <?php if(strlen($attraction['description']) > 80): ?>
+                                    <p class="full-description" style="display: none;">
+                                        <?php echo $attraction['description']; ?>
+                                    </p>
+                                    <a href="attraction-details.php?id=<?php echo $attraction['id']; ?>"
+                                        class="attraction-link"
+                                        style=" font-family: 'Playfair Display', serif; font-weight:bold;">
+                                        View Details <i class="fas fa-arrow-right"></i>
+                                    </a>
+                                    <?php endif; ?>
+                                </div>
                                 <h6><i class="fas fa-map-marker-alt"></i><?php echo $attraction['location']; ?></h6>
                             </div>
                         </div>
                     </div>
                     <?php endforeach; ?>
-                </div>
-
-                <div class="carousel-arrows">
-                    <button class="arrow-btn" id="prevAttraction"><i class="fas fa-arrow-left"></i></button>
-                    <button class="arrow-btn" id="nextAttraction"><i class="fas fa-arrow-right"></i></button>
                 </div>
 
                 <div class="text-center">
@@ -1382,23 +1603,33 @@ function formatEventDate($startDate, $endDate) {
         </div>
     </section>
 
+
     <!-- Cuisines Section -->
     <section class="section cuisines" id="cuisines">
         <div class="container">
             <div class="section-title">
                 <h2>Traditional Cuisines</h2>
-                <p>A taste of India's rich culinary heritage</p>
+                <p>Discover the rich flavors and culinary traditions from across India.</p>
             </div>
 
             <div class="cuisine-slider">
-                <?php foreach ($cuisines as $index => $cuisine): ?>
+                <?php
+            // Limit the number of cuisines to 5
+            $limited_cuisines = array_slice($cuisines, 0, 5);
+
+            foreach ($limited_cuisines as $index => $cuisine): ?>
                 <div class="cuisine-slide <?php echo $index === 0 ? 'active' : ''; ?>">
-                    <img src="<?php echo $cuisine['image_path']; ?>" alt="<?php echo $cuisine['name']; ?>"
-                        class="cuisine-img">
+                    <img src="<?php echo $cuisine['image_path']; ?>"
+                        alt="<?php echo htmlspecialchars($cuisine['name']); ?>" class="cuisine-img">
                     <div class="cuisine-content">
-                        <h3><?php echo $cuisine['name']; ?></h3>
-                        <p><?php echo $cuisine['description']; ?></p>
-                        <h6><?php echo $cuisine['state']; ?></h6>
+                        <h3><?php echo htmlspecialchars($cuisine['name']); ?></h3>
+                        <p>
+                            <?php 
+                        $description = htmlspecialchars($cuisine['description']);
+                        echo (strlen($description) > 120) ? substr($description, 0, 120) . '...' : $description;
+                        ?>
+                        </p>
+                        <h6><?php echo htmlspecialchars($cuisine['state']); ?></h6>
                     </div>
                 </div>
                 <?php endforeach; ?>
@@ -1412,7 +1643,7 @@ function formatEventDate($startDate, $endDate) {
             </div>
 
             <div class="cuisine-dots">
-                <?php foreach ($cuisines as $index => $cuisine): ?>
+                <?php foreach ($limited_cuisines as $index => $cuisine): ?>
                 <span class="cuisine-dot <?php echo $index === 0 ? 'active' : ''; ?>"
                     onclick="goToCuisineSlide(<?php echo $index; ?>)"></span>
                 <?php endforeach; ?>
@@ -1424,60 +1655,50 @@ function formatEventDate($startDate, $endDate) {
         </div>
     </section>
 
-    <!-- Traditional Games Section -->
-    <section class="section games" id="games">
+    <!-- Traditional Attires Section -->
+    <section class="section attires" id="attires">
         <div class="container">
             <div class="section-title">
-                <h2>Traditional Games</h2>
-                <p>Rediscover ancient pastimes that have entertained generations</p>
+                <h2>Traditional Attires</h2>
+                <p>Experience the vibrant heritage of Indian clothing that reflects our cultural diversity</p>
             </div>
 
-            <div class="games-carousel">
-                <div class="row flex-nowrap overflow-hidden" id="gamesTrack">
-                    <?php foreach ($traditionalGames as $index => $game): ?>
-                    <div class="col-lg-4 col-md-6">
-                        <div class="game-card">
-                            <div class="game-img-container">
-                                <img src="<?php echo $game['image_path']; ?>" alt="<?php echo $game['name']; ?>"
-                                    class="game-img">
-                            </div>
-                            <div class="game-info">
-                                <h3><?php echo $game['name']; ?></h3>
-                                <p><?php echo substr($game['description'], 0, 120); ?>...</p>
-                                <a href="game-details.php?id=<?php echo $game['id']; ?>" class="game-read-more">
-                                    Read More <i class="fas fa-arrow-right"></i>
-                                </a>
-                            </div>
+            <div class="row">
+                <?php foreach ($traditionalGames as $index => $attire): ?>
+                <?php if ($index < 5): ?>
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="attire-card">
+                        <div class="attire-img-container">
+                            <img src="<?php echo $attire['image_path']; ?>" alt="<?php echo $attire['name']; ?>"
+                                class="attire-img">
+                        </div>
+                        <div class="attire-info">
+                            <h3><?php echo $attire['name']; ?></h3>
+                            <p class="attire-region"><strong>Region:</strong> <?php echo $attire['region']; ?></p>
+                            <p><?php echo substr($attire['description'], 0, 120); ?>...</p>
+                            <a href="attire-details.php?id=<?php echo $attire['id']; ?>" class="attire-read-more">
+                                Read More <i class="fas fa-arrow-right"></i>
+                            </a>
                         </div>
                     </div>
-
-                    <?php if ($index === 11): ?>
-                    <!-- Add View More button after the 9th card -->
-                    <div class="col-lg-4 col-md-6">
-                        <div class="view-more-card">
-                            <div class="view-more-content">
-                                <h3>Explore More</h3>
-                                <p>Discover our complete collection of traditional games from across India</p>
-                                <a href="games.php" class="view-more-btn">
-                                    View All Games <i class="fas fa-arrow-right"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <?php break; ?>
-                    <?php endif; ?>
-
-                    <?php endforeach; ?>
                 </div>
+                <?php endif; ?>
+                <?php endforeach; ?>
 
-                <div class="carousel-arrows">
-                    <button class="arrow-btn" id="prevGame"><i class="fas fa-arrow-left"></i></button>
-                    <button class="arrow-btn" id="nextGame"><i class="fas fa-arrow-right"></i></button>
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="view-more-card">
+                        <div class="view-more-content">
+                            <h3>Explore More</h3>
+                            <p>Discover our complete collection of traditional attires from across India</p>
+                            <a href="attires.php" class="view-more-btn">
+                                View All Attires <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </section>
-
 
     <!-- Events Section -->
     <section class="section events" id="events">
@@ -1511,6 +1732,7 @@ function formatEventDate($startDate, $endDate) {
             <!-- Upcoming Events -->
             <div class="upcoming-events">
                 <h3 class="mb-4">Upcoming Events</h3>
+                <?php if (!empty($upcomingEvents)): ?>
                 <?php foreach ($upcomingEvents as $event): ?>
                 <div class="event-card">
                     <div class="event-date">
@@ -1518,12 +1740,12 @@ function formatEventDate($startDate, $endDate) {
                         <span class="event-date-month"><?php echo date('M', strtotime($event['start_date'])); ?></span>
                     </div>
                     <div class="event-content">
-                        <h4><?php echo $event['name']; ?></h4>
-                        <p><?php echo substr($event['description'], 0, 100); ?>...</p>
+                        <h4><?php echo htmlspecialchars($event['name']); ?></h4>
+                        <p><?php echo substr(htmlspecialchars($event['description']), 0, 100); ?>...</p>
                         <div class="event-footer">
                             <div class="event-location">
                                 <i class="fas fa-map-marker-alt"></i>
-                                <span><?php echo $event['location']; ?></span>
+                                <span><?php echo htmlspecialchars($event['location']); ?></span>
                             </div>
                             <a href="event-details.php?id=<?php echo $event['id']; ?>" class="event-link">
                                 Details <i class="fas fa-arrow-right"></i>
@@ -1532,13 +1754,25 @@ function formatEventDate($startDate, $endDate) {
                     </div>
                 </div>
                 <?php endforeach; ?>
+                <?php else: ?>
+                <p>No upcoming events found starting from today.</p>
+                <?php endif; ?>
 
                 <div class="text-center mt-5">
                     <a href="events.php" class="discover-more">View All Events</a>
                 </div>
             </div>
+
         </div>
     </section>
+
+    <div class="game-launcher">
+        <div class="game-launcher-pulse"></div>
+        <a href="games.php" class="game-launcher-button">
+            <i class="fas fa-gamepad"></i>
+            <span>Play Quiz Game</span>
+        </a>
+    </div>
 
 
     <!-- Footer -->
@@ -1564,17 +1798,17 @@ function formatEventDate($startDate, $endDate) {
                         <li><a href="#home"><i class="fas fa-chevron-right"></i> Home</a></li>
                         <li><a href="#attractions"><i class="fas fa-chevron-right"></i> Attractions</a></li>
                         <li><a href="#cuisines"><i class="fas fa-chevron-right"></i> Cuisines</a></li>
-                        <li><a href="#games"><i class="fas fa-chevron-right"></i> Traditional Games</a></li>
+                        <li><a href="#attires"><i class="fas fa-chevron-right"></i> Traditional Attires</a></li>
                         <li><a href="#events"><i class="fas fa-chevron-right"></i> Cultural Events</a></li>
-                        <li><a href="about.php"><i class="fas fa-chevron-right"></i> About Us</a></li>
+
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6 mb-5">
                     <h4 class="footer-title">Explore More</h4>
                     <ul class="footer-links">
-                        <li><a href="blog.php"><i class="fas fa-chevron-right"></i> Cultural Blog</a></li>
+                        <li><a href="about.php"><i class="fas fa-chevron-right"></i> About Us</a></li>
                         <li><a href="gallery.php"><i class="fas fa-chevron-right"></i> Photo Gallery</a></li>
-                        <li><a href="resources.php"><i class="fas fa-chevron-right"></i> Educational Resources</a></li>
+                        <li><a href="videos.php"><i class="fas fa-chevron-right"></i> Videos</a></li>
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6 mb-5">
@@ -1702,6 +1936,35 @@ function formatEventDate($startDate, $endDate) {
         nextAttractionBtn.addEventListener('click', () => moveAttractions(1));
     }
 
+    function toggleDescription(btn) {
+        const cardBody = btn.closest('.description-container');
+        const shortDesc = cardBody.querySelector('.short-description');
+        const fullDesc = cardBody.querySelector('.full-description');
+
+        if (shortDesc.style.display !== 'none') {
+            shortDesc.style.display = 'none';
+            fullDesc.style.display = 'block';
+            btn.textContent = 'Read Less';
+        } else {
+            shortDesc.style.display = 'block';
+            fullDesc.style.display = 'none';
+            btn.textContent = 'Read More';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(function() {
+            const gameLauncher = document.querySelector('.game-launcher');
+            gameLauncher.style.opacity = '0';
+            gameLauncher.style.transition = 'opacity 1s ease';
+            document.body.appendChild(gameLauncher);
+
+            setTimeout(function() {
+                gameLauncher.style.opacity = '1';
+            }, 300);
+        }, 2000); // Show the button after 2 seconds of page load
+    });
+
     // Cuisine Slider functionality
     let currentCuisineIndex = 0;
     const cuisineSlides = document.querySelectorAll('.cuisine-slide');
@@ -1752,18 +2015,6 @@ function formatEventDate($startDate, $endDate) {
         });
     }
 
-    // Language selector
-    const languageSelect = document.getElementById('languageSelect');
-
-    if (languageSelect) {
-        languageSelect.addEventListener('change', () => {
-            const selectedLanguage = languageSelect.value;
-            console.log(`Language changed to: ${selectedLanguage}`);
-            // Example of how to handle language change:
-            // window.location.href = `homePage.php?lang=${selectedLanguage}`;
-        });
-    }
-
     // Animation on scroll
     function animateOnScroll() {
         const elements = document.querySelectorAll(
@@ -1805,79 +2056,80 @@ function formatEventDate($startDate, $endDate) {
         updateAttractionsPosition();
     });
 
-    // Games carousel
-    const prevGameBtn = document.getElementById('prevGame');
-    const nextGameBtn = document.getElementById('nextGame');
-    const gamesTrack = document.getElementById('gamesTrack');
-    let gamesPosition = 0;
-    let maxGamesPosition = 0;
+    // Attires carousel
+    const prevAttireBtn = document.getElementById('prevAttire');
+    const nextAttireBtn = document.getElementById('nextAttire');
+    const attiresTrack = document.getElementById('attiresTrack');
+    let attiresPosition = 0;
+    let maxAttiresPosition = 0;
 
     // Function to calculate max position based on visible items
-    function calculateMaxGamesPosition() {
-        const cards = document.querySelectorAll('#gamesTrack > div');
+    function calculateMaxAttiresPosition() {
+        const cards = document.querySelectorAll('#attiresTrack > div');
         const totalItems = cards.length;
         const itemsPerView = window.innerWidth > 1200 ? 3 : window.innerWidth > 768 ? 2 : 1;
-        maxGamesPosition = Math.max(0, totalItems - itemsPerView);
+        maxAttiresPosition = Math.max(0, totalItems - itemsPerView);
     }
 
-    // Function to handle games carousel movement
-    function moveGames(direction) {
-        calculateMaxGamesPosition();
+    // Function to handle attires carousel movement
+    function moveAttires(direction) {
+        calculateMaxAttiresPosition();
 
-        gamesPosition += direction;
+        attiresPosition += direction;
 
         // Ensure position stays within bounds
-        if (gamesPosition > maxGamesPosition) {
-            gamesPosition = maxGamesPosition;
+        if (attiresPosition > maxAttiresPosition) {
+            attiresPosition = maxAttiresPosition;
         }
 
-        if (gamesPosition < 0) {
-            gamesPosition = 0;
+        if (attiresPosition < 0) {
+            attiresPosition = 0;
         }
 
-        updateGamesPosition();
+        updateAttiresPosition();
     }
 
-    function updateGamesPosition() {
+    function updateAttiresPosition() {
         // Calculate card width including margins
-        const cardWidth = document.querySelector('#gamesTrack > div').offsetWidth;
-        gamesTrack.style.transition = 'transform 0.5s ease';
-        gamesTrack.style.transform = `translateX(-${gamesPosition * cardWidth}px)`;
+        const cardWidth = document.querySelector('#attiresTrack > div').offsetWidth;
+        attiresTrack.style.transition = 'transform 0.5s ease';
+        attiresTrack.style.transform = `translateX(-${attiresPosition * cardWidth}px)`;
 
         // Update button states based on position
-        prevGameBtn.disabled = gamesPosition === 0;
-        prevGameBtn.style.opacity = gamesPosition === 0 ? '0.5' : '1';
+        prevAttireBtn.disabled = attiresPosition === 0;
+        prevAttireBtn.style.opacity = attiresPosition === 0 ? '0.5' : '1';
 
-        nextGameBtn.disabled = gamesPosition >= maxGamesPosition;
-        nextGameBtn.style.opacity = gamesPosition >= maxGamesPosition ? '0.5' : '1';
+        nextAttireBtn.disabled = attiresPosition >= maxAttiresPosition;
+        nextAttireBtn.style.opacity = attiresPosition >= maxAttiresPosition ? '0.5' : '1';
     }
 
-    // Add event listeners for games carousel buttons
-    if (prevGameBtn && nextGameBtn) {
-        prevGameBtn.addEventListener('click', () => moveGames(-1));
-        nextGameBtn.addEventListener('click', () => moveGames(1));
+    // Add event listeners for attires carousel buttons
+    if (prevAttireBtn && nextAttireBtn) {
+        prevAttireBtn.addEventListener('click', () => moveAttires(-1));
+        nextAttireBtn.addEventListener('click', () => moveAttires(1));
 
         // Initialize button states
         window.addEventListener('load', () => {
-            calculateMaxGamesPosition();
-            updateGamesPosition();
+            calculateMaxAttiresPosition();
+            updateAttiresPosition();
         });
 
         // Update on window resize
         window.addEventListener('resize', () => {
-            calculateMaxGamesPosition();
+            calculateMaxAttiresPosition();
 
             // Reset position if current position is now invalid
-            if (gamesPosition > maxGamesPosition) {
-                gamesPosition = maxGamesPosition;
+            if (attiresPosition > maxAttiresPosition) {
+                attiresPosition = maxAttiresPosition;
             }
 
-            updateGamesPosition();
+            updateAttiresPosition();
         });
     }
-    </script>
 
-    <!-- Bootstrap JS -->
+    // <!-- Bootstrap JS -->
+    </script>
+    <script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async defer></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 

@@ -10,6 +10,9 @@ if (isset($_SESSION['user_id'])) {
 
 $error_message = '';
 $success_message = '';
+// Admin code should be stored in config.php or database in a secure way
+// For demonstration we're using a hardcoded value, but you should replace this
+$admin_code = "@dmin!@#"; // You should store this securely in your database or config file
 
 // Process the registration form
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -18,6 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email']);
     $password = $_POST['password'];
     $confirm_password = $_POST['confirm_password'];
+    $role = isset($_POST['role']) ? $_POST['role'] : 'user';
+    $admin_code_input = isset($_POST['admin_code']) ? trim($_POST['admin_code']) : '';
     
     // Basic validation
     if (empty($username) || empty($email) || empty($password) || empty($confirm_password)) {
@@ -28,6 +33,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error_message = 'Password must be at least 6 characters long.';
     } elseif ($password !== $confirm_password) {
         $error_message = 'Passwords do not match.';
+    } elseif ($role === 'admin' && $admin_code_input !== $admin_code) {
+        $error_message = 'Invalid admin code. Please enter the correct code or select the user role.';
     } else {
         try {
             // Connect to database
@@ -49,10 +56,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Hash the password
                 $hashed_password = password_hash($password, PASSWORD_DEFAULT);
                 
-                // Insert the new user
-                $stmt = $pdo->prepare("INSERT INTO users (username, email, password, created_at, last_login, profile_image) 
-                                      VALUES (?, ?, ?, NOW(), NOW(), 'assets/images/users/default-avatar.png')");
-                $stmt->execute([$username, $email, $hashed_password]);
+                // Insert the new user with role
+                $stmt = $pdo->prepare("INSERT INTO users (username, email, password, role, created_at, last_login, profile_image) 
+                                      VALUES (?, ?, ?, ?, NOW(), NOW(), 'assets/images/users/default-avatar.png')");
+                $stmt->execute([$username, $email, $hashed_password, $role]);
                 
                 // Redirect to login page with success message
                 header('Location: login.php?registered=1');
@@ -310,6 +317,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         color: #666;
     }
 
+    .form-check-input:checked {
+        background-color: var(--primary);
+        border-color: var(--primary);
+    }
+
+    .admin-code-container {
+        display: none;
+        margin-top: -10px;
+        margin-bottom: 20px;
+        transition: all 0.3s ease;
+    }
+
     @media (max-width: 767px) {
         .auth-box {
             padding: 30px;
@@ -333,13 +352,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <a class="nav-link" href="homePage.php">Home</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="artifacts.php">Artifacts</a>
-                    </li>
-                    <li class="nav-item">
                         <a class="nav-link" href="about.php">About</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="contact.php">Contact</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link active" href="login.php">Login</a>
@@ -404,6 +417,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     <i class="fas fa-eye-slash"></i>
                                 </div>
                             </div>
+
+                            <!-- Role Selection
+                            <div class="mb-4">
+                                <label class="form-label">Choose your role:</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="role" id="roleUser" value="user" checked>
+                                    <label class="form-check-label" for="roleUser">
+                                        User
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="role" id="roleAdmin" value="admin">
+                                    <label class="form-check-label" for="roleAdmin">
+                                        Admin
+                                    </label>
+                                </div>
+                            </div> -->
+
+                            <!-- Admin Code (shown only when Admin role is selected) -->
+                            <!-- <div id="adminCodeContainer" class="admin-code-container">
+                                <div class="input-group">
+                                    <input type="text" class="form-control" name="admin_code" id="adminCode" placeholder="Enter Admin Access Code">
+                                    <div class="input-icon">
+                                        <i class="fas fa-key"></i>
+                                    </div>
+                                </div>
+                                <small class="text-muted">An admin code is required to register as an administrator.</small>
+                            </div> -->
 
                             <div class="d-grid gap-2">
                                 <button type="submit" class="btn btn-primary btn-lg">Register</button>
@@ -472,9 +513,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <h5 class="text-uppercase mb-4">Links</h5>
                     <ul class="list-unstyled">
                         <li class="mb-2"><a href="homePage.php" class="text-light text-decoration-none">Home</a></li>
-                        <li class="mb-2"><a href="artifacts.php" class="text-light text-decoration-none">Artifacts</a></li>
                         <li class="mb-2"><a href="about.php" class="text-light text-decoration-none">About</a></li>
-                        <li><a href="contact.php" class="text-light text-decoration-none">Contact</a></li>
                     </ul>
                 </div>
                 <div class="col-md-3 mb-4 mb-md-0">
@@ -484,16 +523,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <li class="mb-2"><i class="fas fa-phone me-2"></i> +91 9876543210</li>
                         <li><i class="fas fa-envelope me-2"></i> info@heritagehub.com</li>
                     </ul>
-                </div>
-                <div class="col-md-3">
-                    <h5 class="text-uppercase mb-4">Newsletter</h5>
-                    <p>Subscribe to our newsletter for updates on new artifacts and features.</p>
-                    <form>
-                        <div class="input-group mb-3">
-                            <input type="email" class="form-control" placeholder="Your Email" aria-label="Your Email">
-                            <button class="btn btn-primary" type="button">Subscribe</button>
-                        </div>
-                    </form>
                 </div>
             </div>
             <div class="row mt-4">
@@ -534,6 +563,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     icon.classList.add('fa-eye-slash');
                 }
             });
+        });
+
+        // Show/hide admin code field based on role selection
+        document.getElementById('roleUser').addEventListener('change', function() {
+            document.getElementById('adminCodeContainer').style.display = 'none';
+        });
+
+        document.getElementById('roleAdmin').addEventListener('change', function() {
+            document.getElementById('adminCodeContainer').style.display = 'block';
         });
     </script>
 </body>

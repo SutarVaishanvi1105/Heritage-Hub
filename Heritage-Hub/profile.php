@@ -8,9 +8,12 @@ if (!isset($_SESSION['user_id'])) {
     exit();
 }
 
-// Get user info - Move this up so userId is defined before it's used
+// Get user info
 $userId = $_SESSION['user_id'];
 $stmt = $conn->prepare("SELECT * FROM users WHERE id = ?");
+if (!$stmt) {
+    die("Error preparing statement: " . $conn->error);
+}
 $stmt->bind_param("i", $userId);
 $stmt->execute();
 $result = $stmt->get_result();
@@ -33,8 +36,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['change_password'])) {
     } else if (strlen($newPassword) < 8) {
         $passwordErrorMessage = "New password must be at least 8 characters long";
     } else {
-        // Check current password - This is where the bug was
+        // Check current password - Fixed bug in verification
         $checkPasswordStmt = $conn->prepare("SELECT password FROM users WHERE id = ?");
+        if (!$checkPasswordStmt) {
+            die("Error preparing statement: " . $conn->error);
+        }
         $checkPasswordStmt->bind_param("i", $userId);
         $checkPasswordStmt->execute();
         $passwordResult = $checkPasswordStmt->get_result();
@@ -48,6 +54,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['change_password'])) {
             
             // Update password
             $updatePasswordStmt = $conn->prepare("UPDATE users SET password = ? WHERE id = ?");
+            if (!$updatePasswordStmt) {
+                die("Error preparing statement: " . $conn->error);
+            }
             $updatePasswordStmt->bind_param("si", $hashedPassword, $userId);
             
             if ($updatePasswordStmt->execute()) {
@@ -74,12 +83,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     } else {
         // Check if username exists for another user
         $checkUsername = $conn->prepare("SELECT id FROM users WHERE username = ? AND id != ?");
+        if (!$checkUsername) {
+            die("Error preparing statement: " . $conn->error);
+        }
         $checkUsername->bind_param("si", $username, $userId);
         $checkUsername->execute();
         $existingUsername = $checkUsername->get_result();
         
         // Check if email exists for another user
         $checkEmail = $conn->prepare("SELECT id FROM users WHERE email = ? AND id != ?");
+        if (!$checkEmail) {
+            die("Error preparing statement: " . $conn->error);
+        }
         $checkEmail->bind_param("si", $email, $userId);
         $checkEmail->execute();
         $existingEmail = $checkEmail->get_result();
@@ -91,6 +106,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
         } else {
             // Update profile
             $updateStmt = $conn->prepare("UPDATE users SET username = ?, email = ?, bio = ? WHERE id = ?");
+            if (!$updateStmt) {
+                die("Error preparing statement: " . $conn->error);
+            }
             $updateStmt->bind_param("sssi", $username, $email, $bio, $userId);
             
             if ($updateStmt->execute()) {
@@ -110,6 +128,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
 $savedAttractionsStmt = $conn->prepare("SELECT a.* FROM attractions a 
                                       JOIN saved_attractions sa ON a.id = sa.attraction_id 
                                       WHERE sa.user_id = ?");
+if (!$savedAttractionsStmt) {
+    die("Error preparing statement: " . $conn->error);
+}
 $savedAttractionsStmt->bind_param("i", $userId);
 $savedAttractionsStmt->execute();
 $savedAttractionsResult = $savedAttractionsStmt->get_result();
@@ -119,17 +140,23 @@ while ($row = $savedAttractionsResult->fetch_assoc()) {
 }
 
 // Get user's registered events
-$eventsStmt = $conn->prepare("SELECT ec.* FROM cultural_events ec 
-                            JOIN event_registrations er ON ec.id = er.event_id 
-                            WHERE er.user_id = ?");
-$eventsStmt->bind_param("i", $userId);
-$eventsStmt->execute();
-$eventsResult = $eventsStmt->get_result();
+$registeredEventsStmt = $conn->prepare("SELECT e.* FROM cultural_events e 
+                                      JOIN saved_events se ON e.id = se.event_id 
+                                      WHERE se.user_id = ?");
+if (!$registeredEventsStmt) {
+    die("Error preparing statement: " . $conn->error);
+}
+$registeredEventsStmt->bind_param("i", $userId);
+$registeredEventsStmt->execute();
+$registeredEventsResult = $registeredEventsStmt->get_result();
 $registeredEvents = [];
-while ($row = $eventsResult->fetch_assoc()) {
+while ($row = $registeredEventsResult->fetch_assoc()) {
     $registeredEvents[] = $row;
 }
+
+
 ?>
+
 
 <!DOCTYPE html>
 <html lang="en">
@@ -313,6 +340,11 @@ while ($row = $eventsResult->fetch_assoc()) {
         object-fit: cover;
     }
 
+    .event-img {
+        height: 100%;
+        object-fit: cover;
+    }
+
     .attraction-info,
     .event-info {
         padding: 20px;
@@ -416,7 +448,7 @@ while ($row = $eventsResult->fetch_assoc()) {
                         <a class="nav-link" href="cuisines.php">Cuisines</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="games.php">Traditional Games</a>
+                        <a class="nav-link" href="games.php">Traditional Atttires</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="events.php">Events</a>
@@ -452,7 +484,7 @@ while ($row = $eventsResult->fetch_assoc()) {
                         <span class="status-indicator <?php echo 'status-' . $user['status']; ?>">
                             <?php echo ucfirst($user['status']); ?>
                         </span>
-                        <?php if($user['role'] == 'admin'): ?>
+                        <?php if(isset($user['role']) && $user['role'] == 'admin'): ?>
                         <span class="badge bg-dark ms-2">Administrator</span>
                         <?php endif; ?>
                     </div>
@@ -472,8 +504,8 @@ while ($row = $eventsResult->fetch_assoc()) {
                         type="button" role="tab">Saved Attractions</button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="events-tab" data-bs-toggle="tab" data-bs-target="#events" type="button"
-                        role="tab">Registered Events</button>
+                    <button class="nav-link" id="events-tab" data-bs-toggle="tab"
+                        data-bs-target="#events" type="button" role="tab">Registered Events</button>
                 </li>
             </ul>
 
@@ -515,18 +547,6 @@ while ($row = $eventsResult->fetch_assoc()) {
                             <textarea class="form-control bio-textarea" id="bio"
                                 name="bio"><?php echo htmlspecialchars($user['bio'] ?? ''); ?></textarea>
                             <small class="form-text text-muted">Tell us about yourself and your interests.</small>
-                        </div>
-
-                        <div class="form-group mt-4">
-                            <label for="profile_image">Profile Image</label>
-                            <div class="input-group">
-                                <input type="text" class="form-control" id="profile_image" name="profile_image"
-                                    value="<?php echo htmlspecialchars($user['profile_image']); ?>" readonly>
-                                <button class="btn btn-outline-secondary" type="button" disabled>Change Image (Coming
-                                    Soon)</button>
-                            </div>
-                            <small class="form-text text-muted">Profile image upload feature will be available
-                                soon.</small>
                         </div>
 
                         <div class="form-group mt-4">
@@ -589,9 +609,8 @@ while ($row = $eventsResult->fetch_assoc()) {
                         <?php foreach ($savedAttractions as $attraction): ?>
                         <div class="col-md-4">
                             <div class="attraction-card">
-                                <img src="<?php echo htmlspecialchars($attraction['image_path']); ?>"
-                                    alt="<?php echo htmlspecialchars($attraction['name']); ?>"
-                                    class="attraction-img">
+                                <img src="<?php echo !empty($attraction['image_path']) ? htmlspecialchars($attraction['image_path']) : 'images/attractions/default.jpg'; ?>"
+                                    alt="<?php echo htmlspecialchars($attraction['name']); ?>" class="attraction-img">
                                 <div class="attraction-info">
                                     <h5><?php echo htmlspecialchars($attraction['name']); ?></h5>
                                     <p><i
@@ -621,7 +640,7 @@ while ($row = $eventsResult->fetch_assoc()) {
                 <!-- Registered Events Tab -->
                 <div class="tab-pane fade" id="events" role="tabpanel" aria-labelledby="events-tab">
                     <div class="row">
-                        <?php if (count($registeredEvents) > 0): ?>
+                        <?php if (isset($registeredEvents) && count($registeredEvents) > 0): ?>
                         <?php foreach ($registeredEvents as $event): ?>
                         <div class="col-md-6">
                             <div class="event-card">

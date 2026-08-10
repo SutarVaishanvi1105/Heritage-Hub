@@ -1,29 +1,29 @@
 <?php
-// get_games.php - Fetches traditional games data from database
+// get_attires.php - Fetches traditional attire data from database
 require_once 'config.php';
 
-// Function to get all traditional games
-function getTraditionalGames() {
+// Function to get all traditional attires
+function getTraditionalAttires() {
     global $conn;
     
-    $sql = "SELECT * FROM traditional_games";
+    $sql = "SELECT * FROM traditional_attires";
     $result = mysqli_query($conn, $sql);
     
-    $games = [];
+    $attires = [];
     if (mysqli_num_rows($result) > 0) {
         while ($row = mysqli_fetch_assoc($result)) {
-            $games[] = $row;
+            $attires[] = $row;
         }
     }
     
-    return $games;
+    return $attires;
 }
 
-// Function to get a game by ID
-function getGameById($id) {
+// Function to get an attire by ID
+function getAttireById($id) {
     global $conn;
     
-    $sql = "SELECT * FROM traditional_games WHERE id = ?";
+    $sql = "SELECT * FROM traditional_attires WHERE id = ?";
     $stmt = mysqli_prepare($conn, $sql);
     mysqli_stmt_bind_param($stmt, "i", $id);
     mysqli_stmt_execute($stmt);
@@ -43,9 +43,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !isset($included)) {
     header('Content-Type: application/json');
     
     if ($id !== null) {
-        echo json_encode(getGameById($id));
+        echo json_encode(getAttireById($id));
     } else {
-        echo json_encode(getTraditionalGames());
+        echo json_encode(getTraditionalAttires());
     }
 }
 ?>

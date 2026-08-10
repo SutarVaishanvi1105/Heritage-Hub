@@ -1,29 +1,100 @@
 <?php
+// Improved code for event detail page (event-details.php)
+
 session_start();
-require_once 'config.php';
+require_once 'config.php'; 
 
-// Get event ID from URL
-$eventId = isset($_GET['id']) ? intval($_GET['id']) : 0;
-$event = null;
-$relatedEvents = [];
-
-// Function to handle database errors
+// Helper function for database errors
 function handleDatabaseError($conn, $message) {
-    echo "<div class='error-container'>
-            <h2>Database Error</h2>
-            <p>$message</p>
-            <p>Error: " . $conn->error . "</p>
-            <a href='events.php' class='btn btn-primary'>Back to Events</a>
-          </div>";
+    echo "
+        <div class='container mt-5'>
+            <div class='alert alert-danger'>
+                <h4>Database Error</h4>
+                <p>$message</p>
+                <p>Error: " . $conn->error . "</p>
+                <a href='events.php' class='btn btn-primary'>Back to Events</a>
+            </div>
+        </div>";
     exit;
 }
 
-// Validate and fetch event details
+// Get event ID
+$eventId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+
+// AJAX save/unsave handler - process AJAX requests first
+if (isset($_POST['ajax_save_event'])) {
+    header('Content-Type: application/json');
+    
+    if (!isset($_SESSION['user_id'])) {
+        echo json_encode(['success' => false, 'message' => 'Please login to save this event.']);
+        exit;
+    }
+    
+    $user_id = $_SESSION['user_id'];
+    $event_id = isset($_POST['event_id']) ? (int)$_POST['event_id'] : 0;
+    
+    if ($event_id <= 0) {
+        echo json_encode(['success' => false, 'message' => 'Invalid event ID.']);
+        exit;
+    }
+    
+    // Check if already saved
+    $check_stmt = $conn->prepare("SELECT id FROM saved_events WHERE user_id = ? AND event_id = ?");
+    if (!$check_stmt) {
+        echo json_encode(['success' => false, 'message' => 'Database error.']);
+        exit;
+    }
+    
+    $check_stmt->bind_param("ii", $user_id, $event_id);
+    $check_stmt->execute();
+    $check_result = $check_stmt->get_result();
+    $is_saved = $check_result->num_rows > 0;
+    $check_stmt->close();
+    
+    if ($is_saved) {
+        // Unsave event
+        $stmt = $conn->prepare("DELETE FROM saved_events WHERE user_id = ? AND event_id = ?");
+        if (!$stmt) {
+            echo json_encode(['success' => false, 'message' => 'Database error.']);
+            exit;
+        }
+        
+        $stmt->bind_param("ii", $user_id, $event_id);
+        $success = $stmt->execute();
+        $stmt->close();
+        
+        if ($success) {
+            echo json_encode(['success' => true, 'saved' => false, 'message' => 'Event removed from your saved list.']);
+        } else {
+            echo json_encode(['success' => false, 'message' => 'Failed to remove event.']);
+        }
+    } else {
+        // Save event
+        $stmt = $conn->prepare("INSERT INTO saved_events (user_id, event_id, saved_at) VALUES (?, ?, NOW())");
+        if (!$stmt) {
+            echo json_encode(['success' => false, 'message' => 'Database error.']);
+            exit;
+        }
+        
+        $stmt->bind_param("ii", $user_id, $event_id);
+        $success = $stmt->execute();
+        $stmt->close();
+        
+        if ($success) {
+            echo json_encode(['success' => true, 'saved' => true, 'message' => 'Event saved to your profile!']);
+        } else {
+            echo json_encode(['success' => false, 'message' => 'Failed to save event.']);
+        }
+    }
+    
+    exit;
+}
+
+// Regular page load handling
 if ($eventId > 0) {
     $sql = "SELECT * FROM cultural_events WHERE id = ?";
     $stmt = $conn->prepare($sql);
     
-    // Check if statement preparation was successful
     if ($stmt === false) {
         handleDatabaseError($conn, "Failed to prepare statement for event details.");
     }
@@ -31,7 +102,6 @@ if ($eventId > 0) {
     $stmt->bind_param("i", $eventId);
     $executed = $stmt->execute();
     
-    // Check if execution was successful
     if (!$executed) {
         handleDatabaseError($conn, "Failed to execute statement for event details.");
     }
@@ -39,7 +109,6 @@ if ($eventId > 0) {
     $result = $stmt->get_result();
     $event = $result->fetch_assoc();
     
-    // If event not found, redirect to events page
     if (!$event) {
         header("Location: events.php");
         exit;
@@ -50,13 +119,11 @@ if ($eventId > 0) {
                    WHERE (category = ? OR location = ?) 
                    AND id != ? 
                    ORDER BY start_date ASC LIMIT 3";
+                   
     $relatedStmt = $conn->prepare($relatedSql);
+    $relatedEvents = [];
     
-    // Check if statement preparation was successful
-    if ($relatedStmt === false) {
-        // Don't exit here, just don't show related events
-        $relatedEvents = [];
-    } else {
+    if ($relatedStmt !== false) {
         $relatedStmt->bind_param("ssi", $event['category'], $event['location'], $eventId);
         $relatedExecuted = $relatedStmt->execute();
         
@@ -67,11 +134,27 @@ if ($eventId > 0) {
             }
         }
     }
+    
+    // Check if event is saved by the current user
+    $is_saved = false;
+    if (isset($_SESSION['user_id'])) {
+        $save_stmt = $conn->prepare("SELECT id FROM saved_events WHERE user_id = ? AND event_id = ?");
+        
+        if ($save_stmt) {
+            $save_stmt->bind_param("ii", $_SESSION['user_id'], $eventId);
+            $save_stmt->execute();
+            $save_result = $save_stmt->get_result();
+            $is_saved = $save_result->num_rows > 0;
+            $save_stmt->close();
+        }
+    }
+    
 } else {
     // Invalid event ID, redirect to events page
     header("Location: events.php");
     exit;
 }
+
 ?>
 
 <!DOCTYPE html>
@@ -807,20 +890,6 @@ if ($eventId > 0) {
         .gallery-grid {
             grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
         }
-
-        .newsletter-form {
-            flex-direction: column;
-        }
-
-        .newsletter-form input {
-            border-radius: 5px;
-            margin-bottom: 10px;
-        }
-
-        .newsletter-form button {
-            border-radius: 5px;
-            padding: 12px;
-        }
     }
 
     @media (max-width: 576px) {
@@ -848,6 +917,49 @@ if ($eventId > 0) {
             height: 120px;
         }
     }
+
+    .toast-notification {
+        position: fixed;
+        top: 20px;
+        /* position at the top */
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        background-color: #fff;
+        padding: 1rem 1.5rem;
+        border-radius: 8px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        min-width: 280px;
+        max-width: 90%;
+        opacity: 0;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .toast-notification.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-notification.success {
+        border-left: 5px solid #28a745;
+    }
+
+    .toast-notification.warning {
+        border-left: 5px solid #ffc107;
+    }
+
+    .toast-notification.error {
+        border-left: 5px solid #dc3545;
+    }
+
+    .toast-notification .notification-close {
+        background: none;
+        border: none;
+        font-size: 16px;
+        color: #333;
+        float: right;
+        cursor: pointer;
+    }
     </style>
 </head>
 
@@ -871,14 +983,26 @@ if ($eventId > 0) {
                         <a class="nav-link" href="cuisines.php">Cuisines</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="games.php">Traditional Games</a>
+                        <a class="nav-link" href="attires.php">Traditional Attires</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link active" href="events.php">Events</a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link" href="videos.php">Videos</a>
+                    </li>
+                    <?php if(isset($_SESSION['user_id'])): ?>
+                    <li class="nav-item">
+                        <a class="nav-link" href="profile.php">Profile</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="logout.php">Logout</a>
+                    </li>
+                    <?php else: ?>
+                    <li class="nav-item">
                         <a class="nav-link" href="login.php">Login</a>
                     </li>
+                    <?php endif; ?>
                 </ul>
             </div>
         </div>
@@ -907,22 +1031,26 @@ if ($eventId > 0) {
                 </div>
                 <div class="col-md-4 text-md-end">
                     <div class="event-actions fade-in">
-                        <?php if (!empty($event['ticket_url'])): ?>
-                        <a href="<?= htmlspecialchars($event['ticket_url']) ?>" class="btn btn-primary" target="_blank">
-                            <i class="fas fa-ticket-alt"></i> Get Tickets
-                        </a>
-                        <?php endif; ?>
                         <button class="btn btn-outline-light add-to-calendar" data-event-id="<?= $event['id'] ?>"
                             data-event-name="<?= htmlspecialchars($event['name']) ?>"
                             data-event-date="<?= $event['start_date'] ?>"
                             data-event-location="<?= htmlspecialchars($event['location']) ?>">
                             <i class="far fa-calendar-plus"></i> Add to Calendar
                         </button>
+
+                        <button id="saveEventBtn" class="btn btn-outline-light ms-2"
+                            data-event-id="<?= $event['id'] ?>">
+                            <?php if ($is_saved): ?>
+                            <i class="fas fa-heart me-2"></i>Saved to My List
+                            <?php else: ?>
+                            <i class="far fa-heart me-2"></i>Save to My List
+                            <?php endif; ?>
+                        </button>
                     </div>
                 </div>
-            </div>
-        </div>
     </header>
+
+    <div id="toast-container"></div>
 
     <!-- Event Content -->
     <div class="container event-detail-container">
@@ -952,8 +1080,8 @@ if ($eventId > 0) {
                     <h2>Event Gallery</h2>
                     <div class="gallery-grid">
                         <?php 
-                            $gallery = explode(',', $event['gallery']);
-                            foreach ($gallery as $image): ?>
+                        $gallery = explode(',', $event['gallery']);
+                        foreach ($gallery as $image): ?>
                         <div class="gallery-item">
                             <img src="<?= trim($image) ?>" alt="Event Image">
                         </div>
@@ -962,16 +1090,6 @@ if ($eventId > 0) {
                 </section>
                 <?php endif; ?>
 
-                <!-- Event Map -->
-                <section class="event-map-section fade-in">
-                    <h2>Event Location</h2>
-                    <div class="map-container">
-                        <div id="eventMap">
-                            
-                            <p><i class="fas fa-map-marker-alt"></i> <?= htmlspecialchars($event['location']) ?></p>
-                        </div>
-                    </div>
-                </section>
             </div>
 
             <div class="col-lg-4">
@@ -985,16 +1103,9 @@ if ($eventId > 0) {
                             <?php if (!empty($event['end_date']) && $event['end_date'] != $event['start_date']): ?>
                             <li><strong>End Date:</strong> <?= date("F j, Y", strtotime($event['end_date'])) ?></li>
                             <?php endif; ?>
-                            <li><strong>Time:</strong>
-                                <?= !empty($event['time']) ? htmlspecialchars($event['time']) : 'TBA' ?></li>
                             <li><strong>Location:</strong> <?= htmlspecialchars($event['location']) ?></li>
                             <?php if (!empty($event['organizer'])): ?>
                             <li><strong>Organizer:</strong> <?= htmlspecialchars($event['organizer']) ?></li>
-                            <?php endif; ?>
-                            <?php if (!empty($event['price'])): ?>
-                            <li><strong>Entry Fee:</strong> ₹<?= htmlspecialchars($event['price']) ?></li>
-                            <?php else: ?>
-                            <li><strong>Entry Fee:</strong> Free</li>
                             <?php endif; ?>
                         </ul>
                     </div>
@@ -1060,20 +1171,6 @@ if ($eventId > 0) {
         </div>
     </div>
 
-    <!-- Newsletter Section -->
-    <section class="newsletter">
-        <div class="container">
-            <div class="newsletter-container fade-in">
-                <h2>Stay Updated on Cultural Events</h2>
-                <p>Subscribe to our newsletter and never miss an upcoming festival, exhibition, or cultural celebration.
-                </p>
-                <form class="newsletter-form" id="newsletterForm">
-                    <input type="email" placeholder="Your email address" required>
-                    <button type="submit">Subscribe</button>
-                </form>
-            </div>
-        </div>
-    </section>
 
     <!-- Footer -->
     <footer>
@@ -1098,26 +1195,25 @@ if ($eventId > 0) {
                         <li><a href="homePage.php"><i class="fas fa-chevron-right"></i> Home</a></li>
                         <li><a href="attractions.php"><i class="fas fa-chevron-right"></i> Attractions</a></li>
                         <li><a href="cuisines.php"><i class="fas fa-chevron-right"></i> Cuisines</a></li>
-                        <li><a href="games.php"><i class="fas fa-chevron-right"></i> Traditional Games</a></li>
+                        <li><a href="attires.php"><i class="fas fa-chevron-right"></i> Traditional Atttires</a></li>
                         <li><a href="events.php"><i class="fas fa-chevron-right"></i> Events</a></li>
-                        <li><a href="about.php"><i class="fas fa-chevron-right"></i> About Us</a></li>
+
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6 mb-5">
                     <h4 class="footer-title">Explore More</h4>
                     <ul class="footer-links">
-                        <li><a href="blog.php"><i class="fas fa-chevron-right"></i> Cultural Blog</a></li>
+                        <li><a href="about.php"><i class="fas fa-chevron-right"></i> About Us</a></li>
                         <li><a href="gallery.php"><i class="fas fa-chevron-right"></i> Photo Gallery</a></li>
-                        <li><a href="resources.php"><i class="fas fa-chevron-right"></i> Educational Resources</a></li>
-                        <li><a href="contribute.php"><i class="fas fa-chevron-right"></i> Contribute</a></li>
-                        <li><a href="faq.php"><i class="fas fa-chevron-right"></i> FAQs</a></li>
+                        <li><a href="videos.php"><i class="fas fa-chevron-right"></i> Videos</a></li>
+
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6 mb-5">
                     <h4 class="footer-title">Contact Us</h4>
                     <div class="contact-info">
                         <i class="fas fa-map-marker-alt"></i>
-                        <span>123 Heritage Street,  Raigad, India</span>
+                        <span>123 Heritage Street, Raigad, India</span>
                     </div>
                     <div class="contact-info">
                         <i class="fas fa-phone-alt"></i>
@@ -1153,7 +1249,6 @@ if ($eventId > 0) {
 
         // Animation on scroll
         const fadeElements = document.querySelectorAll('.fade-in');
-
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
@@ -1168,157 +1263,35 @@ if ($eventId > 0) {
             observer.observe(element);
         });
 
-        // Newsletter form submission
-        const newsletterForm = document.getElementById('newsletterForm');
-        if (newsletterForm) {
-            newsletterForm.addEventListener('submit', function(e) {
-                e.preventDefault();
-
-                const emailInput = this.querySelector('input[type="email"]');
-                if (!emailInput.value) return;
-
-                // Here you would normally send the data to a server via AJAX
-                // For demo purposes, we'll just show a success message
-                const originalButtonText = this.querySelector('button').textContent;
-                this.querySelector('button').textContent = 'Subscribing...';
-
-                setTimeout(() => {
-                    // Show success message
-                    const successMessage = document.createElement('div');
-                    successMessage.classList.add('alert', 'alert-success', 'mt-3');
-                    successMessage.textContent =
-                        'Thank you for subscribing! You will now receive updates about upcoming events.';
-
-                    newsletterForm.parentNode.appendChild(successMessage);
-
-                    // Reset form
-                    emailInput.value = '';
-                    this.querySelector('button').textContent = originalButtonText;
-
-                    // Remove success message after 5 seconds
-                    setTimeout(() => successMessage.remove(), 5000);
-                }, 1000);
-            });
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            // Initialize the map
-            const eventLocation = "<?= htmlspecialchars($event['location']) ?>";
-            const eventName = "<?= htmlspecialchars($event['name']) ?>";
-
-            // Default coordinates for India if geocoding fails
-            let lat = 20.5937;
-            let lng = 78.9629;
-
-            // For demo, we'll use some predefined locations
-            // In a real app, you would use a geocoding service
-            const locationMap = {
-                'New Raigad': [28.6139, 77.2090],
-                'Mumbai': [19.0760, 72.8777],
-                'Chennai': [13.0827, 80.2707],
-                'Kolkata': [22.5726, 88.3639],
-                'Jaipur': [26.9124, 75.7873],
-                'Agra': [27.1767, 78.0081],
-                'Bengaluru': [12.9716, 77.5946],
-                'Hyderabad': [17.3850, 78.4867],
-                'Varanasi': [25.3176, 82.9739],
-                'Udaipur': [24.5854, 73.7125]
-            };
-
-            // Check if we have coordinates for this location
-            for (const [location, coordinates] of Object.entries(locationMap)) {
-                if (eventLocation.includes(location)) {
-                    lat = coordinates[0];
-                    lng = coordinates[1];
-                    break;
-                }
-            }
-
-            // Initialize the map
-            const map = L.map('eventMap').setView([lat, lng], 13);
-
-            // Add the tile layer (OpenStreetMap)
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            }).addTo(map);
-
-            // Add a marker for the event location
-            const marker = L.marker([lat, lng]).addTo(map);
-
-            // Add a popup to the marker
-            marker.bindPopup(`
-                <div class="map-popup">
-                    <div class="map-popup-icon"><i class="fas fa-map-marker-alt"></i></div>
-                    <h5>${eventName}</h5>
-                    <p>${eventLocation}</p>
-                    <p><a href="https://www.google.com/maps/search/?api=1&query=${lat},${lng}" target="_blank" class="btn btn-sm btn-primary">Directions</a></p>
-                </div>
-            `).openPopup();
-
-            // Add a circle to highlight the area
-            L.circle([lat, lng], {
-                color: '#e63946',
-                fillColor: '#e63946',
-                fillOpacity: 0.2,
-                radius: 500
-            }).addTo(map);
-
-            // Handle window resize to fix map display issues
-            window.addEventListener('resize', function() {
-                map.invalidateSize();
-            });
-        });
-
-        // Add to Calendar functionality
+        // Add to Calendar functionality - only for logged in users
         const addToCalendarButtons = document.querySelectorAll('.add-to-calendar');
         if (addToCalendarButtons.length) {
             addToCalendarButtons.forEach(button => {
                 button.addEventListener('click', function(e) {
                     e.preventDefault();
 
+                    // Check if user is logged in
+                    <?php if (!isset($_SESSION['user_id'])): ?>
+                    showNotification(
+                        'Please login to add this event to your calendar.','warning');
+                    return;
+                    <?php endif; ?>
+
                     const eventId = this.getAttribute('data-event-id');
                     const eventName = this.getAttribute('data-event-name');
                     const eventDate = this.getAttribute('data-event-date');
                     const eventLocation = this.getAttribute('data-event-location');
 
-                    // Create calendar options
-                    const options = document.createElement('div');
-                    options.classList.add('calendar-options');
-                    options.innerHTML = `
-                    <div class="calendar-overlay"></div>
-                    <div class="calendar-popup">
-                        <h4>Add to Calendar</h4>
-                        <ul>
-                            <li><a href="#" class="google-cal">Google Calendar</a></li>
-                            <li><a href="#" class="outlook-cal">Outlook</a></li>
-                            <li><a href="#" class="apple-cal">Apple Calendar</a></li>
-                            <li><a href="#" class="yahoo-cal">Yahoo Calendar</a></li>
-                        </ul>
-                        <button class="close-popup">Close</button>
-                    </div>
-                    `;
+                    // Direct to Google Calendar
+                    createGoogleCalendarEvent(eventName, eventDate, eventLocation);
 
-                    document.body.appendChild(options);
+                    // Optional: Save event to your system
+                    if (typeof saveEventToCalendar === 'function') {
+                        saveEventToCalendar(eventId, 'google');
+                    }
 
-                    // Close popup functionality
-                    options.querySelector('.close-popup').addEventListener('click', function() {
-                        options.remove();
-                    });
-
-                    options.querySelector('.calendar-overlay').addEventListener('click',
-                        function() {
-                            options.remove();
-                        });
-
-                    // Calendar-specific links 
-                    // For a real implementation, you would generate proper calendar links here
-                    options.querySelector('.google-cal').addEventListener('click', function(e) {
-                        e.preventDefault();
-                        alert(
-                            'This would add the event to Google Calendar in a real implementation'
-                        );
-                        options.remove();
-                    });
+                    // Show success notification
+                    showNotification('Event added to your Google Calendar!', 'success');
                 });
             });
         }
@@ -1348,44 +1321,241 @@ if ($eventId > 0) {
             window.location.href = `mailto:?subject=${title}&body=Check out this event: ${url}`;
         };
 
-        // In a real implementation, you would use a mapping API like Google Maps
+        // Map placeholder
         const mapElement = document.getElementById('eventMap');
         if (mapElement) {
-            // This is just a placeholder - you would replace this with actual map implementation
             mapElement.innerHTML = `<div style="text-align: center;">
-                                        <i class="fas fa-map-marked-alt" style="font-size: 48px; color: var(--primary); margin-bottom: 15px;"></i>
-                                        <p style="font-size: 18px; font-weight: 500;">${mapElement.querySelector('p').textContent}</p>
-                                        <p style="color: #777;">Interactive map would be displayed here</p>
-                                    </div>`;
+                                    <i class="fas fa-map-marked-alt" style="font-size: 48px; color: var(--primary); margin-bottom: 15px;"></i>
+                                    <p style="font-size: 18px; font-weight: 500;">${mapElement.querySelector('p').textContent}</p>
+                                    <p style="color: #777;">Interactive map would be displayed here</p>
+                                </div>`;
         }
 
-        // Add an event tag style if not already defined in CSS
+        // Add event tag styles if not already defined
         if (!document.querySelector('style#event-tag-style')) {
             const style = document.createElement('style');
             style.id = 'event-tag-style';
             style.textContent = `
-                .event-tags {
-                    display: flex;
-                    flex-wrap: wrap;
-                    gap: 10px;
-                }
-                .event-tag {
-                    display: inline-block;
-                    padding: 6px 12px;
-                    background-color: var(--accent);
-                    color: var(--dark);
-                    border-radius: 20px;
-                    font-size: 0.8rem;
-                    text-decoration: none;
-                    transition: all 0.3s ease;
-                }
-                .event-tag:hover {
-                    background-color: var(--primary);
-                    color: white;
-                    transform: translateY(-3px);
-                }
-            `;
+            .event-tags {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            .event-tag {
+                display: inline-block;
+                padding: 6px 12px;
+                background-color: var(--accent);
+                color: var(--dark);
+                border-radius: 20px;
+                font-size: 0.8rem;
+                text-decoration: none;
+                transition: all 0.3s ease;
+            }
+            .event-tag:hover {
+                background-color: var(--primary);
+                color: white;
+                transform: translateY(-3px);
+            }
+        `;
             document.head.appendChild(style);
+        }
+
+        // Check for notifications
+        checkForEventNotifications();
+    });
+
+    // Function to create Google Calendar event
+    function createGoogleCalendarEvent(eventName, eventDate, eventLocation) {
+        const startDate = new Date(eventDate);
+        const endDate = new Date(startDate);
+        endDate.setHours(endDate.getHours() + 2); // Default 2-hour event
+
+        // Format dates for Google Calendar
+        const startDateFormatted = startDate.toISOString().replace(/-|:|\.\d+/g, '');
+        const endDateFormatted = endDate.toISOString().replace(/-|:|\.\d+/g, '');
+
+        // Create Google Calendar URL
+        const googleCalendarUrl =
+            `https://www.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(eventName)}&dates=${startDateFormatted}/${endDateFormatted}&location=${encodeURIComponent(eventLocation)}&details=${encodeURIComponent('Event added from Heritage Hub')}`;
+
+        // Open Google Calendar in new tab
+        window.open(googleCalendarUrl, '_blank');
+    }
+
+    // Function to check for upcoming event notifications
+    function checkForEventNotifications() {
+        // Check if user is logged in before making the request
+        fetch('get-event-notifications.php')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.notifications && data.notifications.length > 0) {
+                    // Display notifications
+                    data.notifications.forEach(notification => {
+                        setTimeout(() => {
+                            showEventNotification(notification);
+                        }, 1000); // Small delay to ensure page is loaded
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error checking for notifications:', error);
+            });
+    }
+
+    // Function to show event notifications
+    function showEventNotification(notification) {
+        const notificationDiv = document.createElement('div');
+        notificationDiv.className = 'event-notification';
+
+        let messageText = '';
+
+        switch (notification.notification_type) {
+            case '5_days_before':
+                messageText = `Event Reminder: ${notification.event_name} is happening in 5 days!`;
+                break;
+            case '2_days_before':
+                messageText = `Event Reminder: ${notification.event_name} is happening in 2 days!`;
+                break;
+            case '1_day_before':
+                messageText = `Event Reminder: ${notification.event_name} is happening tomorrow!`;
+                break;
+            case 'event_day':
+                messageText = `Event Reminder: ${notification.event_name} is happening today!`;
+                break;
+            default:
+                messageText = `Event Reminder: ${notification.event_name}`;
+        }
+
+        notificationDiv.innerHTML = `
+    <div class="notification-icon"><i class="fas fa-calendar-check"></i></div>
+    <div class="notification-content">
+        <p>${messageText}</p>
+        <a href="event-details.php?id=${notification.event_id}" class="btn btn-sm btn-primary">View Event</a>
+    </div>
+    <button class="notification-close"><i class="fas fa-times"></i></button>
+    `;
+
+        document.body.appendChild(notificationDiv);
+
+        // Animation to show notification
+        setTimeout(() => {
+            notificationDiv.classList.add('show');
+        }, 100);
+
+        // Close button functionality
+        notificationDiv.querySelector('.notification-close').addEventListener('click', function() {
+            notificationDiv.classList.remove('show');
+            setTimeout(() => {
+                notificationDiv.remove();
+            }, 300);
+
+            // Mark notification as read in the database
+            markNotificationAsRead(notification.id);
+        });
+
+        // Auto hide after 10 seconds
+        setTimeout(() => {
+            if (document.body.contains(notificationDiv)) {
+                notificationDiv.classList.remove('show');
+                setTimeout(() => {
+                    notificationDiv.remove();
+                }, 300);
+            }
+        }, 10000);
+    }
+
+    // Function to mark notification as read
+    function markNotificationAsRead(notificationId) {
+        const formData = new FormData();
+        formData.append('notification_id', notificationId);
+
+        fetch('mark-notification-read.php', {
+                method: 'POST',
+                body: formData
+            })
+            .catch(error => {
+                console.error('Error marking notification as read:', error);
+            });
+    }
+
+    // Function to show general notification
+    function showNotification(message, type = 'info') {
+        const containerId = 'toast-container';
+        let container = document.getElementById(containerId);
+        
+        const notification = document.createElement('div');
+        notification.className = `toast-notification ${type}`;
+        notification.innerHTML = `
+        <div class="notification-content">
+            <p>${message}</p>
+        </div>
+        <button class="notification-close"><i class="fas fa-times"></i></button>
+    `;
+
+        container.appendChild(notification);
+
+        setTimeout(() => {
+            notification.classList.add('show');
+        }, 10);
+
+        notification.querySelector('.notification-close').addEventListener('click', function() {
+            notification.classList.remove('show');
+            setTimeout(() => notification.remove(), 300);
+        });
+
+        setTimeout(() => {
+            if (container.contains(notification)) {
+                notification.classList.remove('show');
+                setTimeout(() => notification.remove(), 300);
+            }
+        }, 5000);
+    }
+
+    // Save/Unsave Event functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        const saveEventBtn = document.getElementById('saveEventBtn');
+        if (saveEventBtn) {
+            saveEventBtn.addEventListener('click', function() {
+                const eventId = this.getAttribute('data-event-id');
+
+                // Check if user is logged in
+                <?php if (!isset($_SESSION['user_id'])): ?>
+                showNotification('Please login to save this event.', 'warning');
+                return;
+                <?php endif; ?>
+
+                // Send AJAX request
+                const formData = new FormData();
+                formData.append('ajax_save_event', 1);
+                formData.append('event_id', eventId);
+
+                fetch('event-details.php', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Update button appearance
+                            if (data.saved) {
+                                saveEventBtn.innerHTML =
+                                    '<i class="fas fa-heart me-2"></i>Saved to My List';
+                            } else {
+                                saveEventBtn.innerHTML =
+                                    '<i class="far fa-heart me-2"></i>Save to My List';
+                            }
+
+                            // Show notification
+                            showNotification(data.message, 'success');
+                        } else {
+                            showNotification(data.message, 'error');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        showNotification('An error occurred. Please try again.', 'error');
+                    });
+            });
         }
     });
     </script>

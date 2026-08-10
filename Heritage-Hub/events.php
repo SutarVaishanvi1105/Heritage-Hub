@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once 'config.php'; // Your DB connection
+require_once 'config.php'; 
 
 // Get filter parameters
 $category = isset($_GET['category']) ? $_GET['category'] : '';
@@ -637,14 +637,13 @@ $locationResult = $conn->query($locationSql);
                         <a class="nav-link" href="cuisines.php">Cuisines</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="games.php">Traditional Games</a>
+                        <a class="nav-link" href="attires.php">Traditional Attire</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link active" href="events.php">Events</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="login.php">Login</a>
-                    </li>
+                        <a class="nav-link" href="videos.php">Videos</a>
                 </ul>
             </div>
         </div>
@@ -653,9 +652,11 @@ $locationResult = $conn->query($locationSql);
     <!-- Page Header -->
     <header class="page-header">
         <div class="container">
-            <h1 class="page-title">Cultural Events</h1>
-            <p class="page-subtitle">Discover and experience the rich tapestry of Indian cultural celebrations,
-                festivals, and performances happening across the country.</p>
+            <h1 class="page-title">Cultural Festivals</h1>
+            <p class="page-subtitle">Discover and experience the rich tapestry of Indian cultural celebrations and
+                festivals. From vibrant dance performances to traditional music, immerse yourself in the diverse
+                cultural
+                festivalss happening across the country.</p>
         </div>
     </header>
 
@@ -663,7 +664,7 @@ $locationResult = $conn->query($locationSql);
     <div class="container">
         <!-- Filter Section -->
         <section class="filter-section">
-            <h2 class="filter-title">Find Events</h2>
+            <h2 class="filter-title">Find Festivals</h2>
             <form class="filter-form row" method="GET" action="events.php">
                 <div class="col-md-3">
                     <select name="category" class="form-select">
@@ -709,7 +710,7 @@ $locationResult = $conn->query($locationSql);
                     </select>
                 </div>
                 <div class="col-md-3 filter-buttons">
-                    <button type="submit" class="btn">Filter Events</button>
+                    <button type="submit" class="btn">Filter Festivals</button>
                     <a href="events.php" class="reset-filter">Reset</a>
                 </div>
             </form>
@@ -718,7 +719,7 @@ $locationResult = $conn->query($locationSql);
         <!-- Events Count -->
         <?php if ($result && $result->num_rows > 0): ?>
         <div class="events-count">
-            <p>Showing <?= $result->num_rows ?> events</p>
+            <p>Showing <?= $result->num_rows ?> festivals</p>
         </div>
         <?php endif; ?>
 
@@ -731,8 +732,8 @@ $locationResult = $conn->query($locationSql);
                 <div class="category-badge"><?= htmlspecialchars($event['category']) ?></div>
                 <?php endif; ?>
 
-                <?php if (!empty($event['image_url'])): ?>
-                <img src="<?= $event['image_url'] ?>" alt="<?= htmlspecialchars($event['name']) ?>">
+                <?php if (!empty($event['image_path'])): ?>
+                <img src="<?= $event['image_path'] ?>" alt="<?= htmlspecialchars($event['name']) ?>">
                 <?php else: ?>
                 <img src="images/events/default-event.jpg" alt="Default Event Image">
                 <?php endif; ?>
@@ -740,13 +741,13 @@ $locationResult = $conn->query($locationSql);
                 <div class="event-info">
                     <h2><?= htmlspecialchars($event['name']) ?></h2>
 
-                    <div class="date">
+                    <!-- <div class="date">
                         <i class="far fa-calendar-alt"></i>
                         <?= date("F j, Y", strtotime($event['start_date'])) ?>
                         <?php if (!empty($event['end_date']) && $event['end_date'] != $event['start_date']): ?>
                         - <?= date("F j, Y", strtotime($event['end_date'])) ?>
                         <?php endif; ?>
-                    </div>
+                    </div> -->
 
                     <div class="location">
                         <i class="fas fa-map-marker-alt"></i>
@@ -762,12 +763,6 @@ $locationResult = $conn->query($locationSql);
                     </div>
 
                     <div class="event-footer">
-                        <?php if (!empty($event['price'])): ?>
-                        <div class="ticket-price">₹<?= htmlspecialchars($event['price']) ?></div>
-                        <?php else: ?>
-                        <div class="ticket-price">Free Entry</div>
-                        <?php endif; ?>
-
                         <a href="event-details.php?id=<?= $event['id'] ?>" class="details-btn">View Details</a>
                     </div>
                 </div>
@@ -776,8 +771,9 @@ $locationResult = $conn->query($locationSql);
             <?php else: ?>
             <div class="no-events">
                 <i class="far fa-calendar-times"></i>
-                <h3>No Events Found</h3>
-                <p>We couldn't find any events matching your criteria. Please try different filters or check back later.
+                <h3>No festivals Found</h3>
+                <p>We couldn't find any festivals matching your criteria. Please try different filters or check back
+                    later.
                 </p>
                 <a href="events.php" class="details-btn">View All Events</a>
             </div>
@@ -809,19 +805,17 @@ $locationResult = $conn->query($locationSql);
                         <li><a href="homePage.php"><i class="fas fa-chevron-right"></i> Home</a></li>
                         <li><a href="attractions.php"><i class="fas fa-chevron-right"></i> Attractions</a></li>
                         <li><a href="cuisines.php"><i class="fas fa-chevron-right"></i> Cuisines</a></li>
-                        <li><a href="games.php"><i class="fas fa-chevron-right"></i> Traditional Games</a></li>
+                        <li><a href="attires.php"><i class="fas fa-chevron-right"></i> Traditional Attire</a></li>
                         <li><a href="events.php"><i class="fas fa-chevron-right"></i> Events</a></li>
-                        <li><a href="about.php"><i class="fas fa-chevron-right"></i> About Us</a></li>
+
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6 mb-5">
                     <h4 class="footer-title">Explore More</h4>
                     <ul class="footer-links">
-                        <li><a href="blog.php"><i class="fas fa-chevron-right"></i> Cultural Blog</a></li>
+                        <li><a href="about.php"><i class="fas fa-chevron-right"></i> About Us</a></li>
                         <li><a href="gallery.php"><i class="fas fa-chevron-right"></i> Photo Gallery</a></li>
-                        <li><a href="resources.php"><i class="fas fa-chevron-right"></i> Educational Resources</a></li>
-                        <li><a href="contribute.php"><i class="fas fa-chevron-right"></i> Contribute</a></li>
-                        <li><a href="faq.php"><i class="fas fa-chevron-right"></i> FAQs</a></li>
+                        <li><a href="videos.php"><i class="fas fa-chevron-right"></i> Videos</a></li>
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6 mb-5">

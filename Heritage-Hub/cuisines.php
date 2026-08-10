@@ -66,11 +66,43 @@ function getDishesByCuisine($cuisineId) {
     return $dishes;
 }
 
-// Handle AJAX request for dishes - unchanged
+// Get cuisine details by ID
+function getCuisineById($cuisineId) {
+    global $conn;
+    $sql = "SELECT * FROM cuisines WHERE id = ?";
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param("i", $cuisineId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    
+    if ($result->num_rows > 0) {
+        return $result->fetch_assoc();
+    }
+    return null;
+}
+
+// Handle AJAX request for dishes
 if(isset($_GET['cuisine_id'])) {
     $cuisineId = $_GET['cuisine_id'];
     $dishes = getDishesByCuisine($cuisineId);
     echo json_encode($dishes);
+    exit();
+}
+
+// Handle AJAX request for cuisine details
+if(isset($_GET['id'])) {
+    $cuisineId = $_GET['id'];
+    $cuisine = getCuisineById($cuisineId);
+    if ($cuisine) {
+        $dishes = getDishesByCuisine($cuisineId);
+        $response = [
+            'cuisine' => $cuisine,
+            'dishes' => $dishes
+        ];
+        echo json_encode($response);
+    } else {
+        echo json_encode(['error' => 'Cuisine not found']);
+    }
     exit();
 }
 
@@ -118,6 +150,18 @@ $stateWithCuisines = getStatesWithCuisines();
             padding: 0 20px;
         }
         
+        .back-to-home{
+            position: fixed;
+            left: 20px;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-size: 1rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
         /* Header Styles */
         header {
             background-color: var(--dark-color);
@@ -315,6 +359,12 @@ $stateWithCuisines = getStatesWithCuisines();
             margin-bottom: 20px;
             line-height: 1.7;
             font-size: 0.95rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2; /* Limit to 2 lines */
+            -webkit-box-orient: vertical;
+            max-height: 3.4em; /* 2 lines * 1.7 line-height */
         }
         
         .cuisine-meta {
@@ -413,174 +463,6 @@ $stateWithCuisines = getStatesWithCuisines();
             height: auto;
             max-width: 600px;
             margin: 0 auto;
-        }
-        
-        /* Modal */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.85);
-            z-index: 1000;
-            overflow-y: auto;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-        
-        .modal.active {
-            opacity: 1;
-        }
-        
-        .modal-container {
-            max-width: 900px;
-            margin: 50px auto;
-            background-color: white;
-            border-radius: 20px;
-            overflow: hidden;
-            transform: translateY(30px);
-            opacity: 0;
-            transition: all 0.4s ease;
-        }
-        
-        .modal.active .modal-container {
-            transform: translateY(0);
-            opacity: 1;
-        }
-        
-        .modal-header {
-            padding: 30px 40px;
-            background-color: var(--secondary-color);
-            color: white;
-            position: relative;
-        }
-        
-        .modal-title {
-            font-size: 2rem;
-            font-weight: 700;
-            margin: 0;
-        }
-        
-        .modal-close {
-            position: absolute;
-            top: 30px;
-            right: 30px;
-            background: rgba(255, 255, 255, 0.2);
-            border: none;
-            color: white;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            font-size: 1.2rem;
-            transition: all 0.3s ease;
-        }
-        
-        .modal-close:hover {
-            background: rgba(255, 255, 255, 0.4);
-            transform: rotate(90deg);
-        }
-        
-        .modal-body {
-            padding: 40px;
-        }
-        
-        .dishes-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-            gap: 25px;
-        }
-        
-        .dish-card {
-            background-color: white;
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
-            transition: all 0.3s ease;
-        }
-        
-        .dish-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-        }
-        
-        .dish-image {
-            height: 180px;
-            background-color: #f1f1f1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--gray-color);
-        }
-        
-        .dish-content {
-            padding: 20px;
-        }
-        
-        .dish-name {
-            font-size: 1.2rem;
-            font-weight: 700;
-            margin-bottom: 10px;
-            color: var(--dark-color);
-        }
-        
-        .dish-description {
-            color: var(--gray-color);
-            font-size: 0.9rem;
-            margin-bottom: 15px;
-            line-height: 1.6;
-        }
-        
-        .dish-price {
-            font-weight: 700;
-            color: var(--primary-color);
-            font-size: 1.2rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        
-        .order-btn {
-            background-color: var(--dark-color);
-            color: white;
-            border: none;
-            border-radius: 50px;
-            padding: 8px 16px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-        
-        .order-btn:hover {
-            background-color: var(--primary-color);
-        }
-        
-        .loading {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 40px;
-        }
-        
-        .loading-spinner {
-            width: 50px;
-            height: 50px;
-            border: 5px solid rgba(78, 205, 196, 0.2);
-            border-radius: 50%;
-            border-top-color: var(--secondary-color);
-            animation: spin 1s ease-in-out infinite;
-        }
-        
-        @keyframes spin {
-            to {
-                transform: rotate(360deg);
-            }
         }
         
         /* Jump to state navigation */
@@ -697,6 +579,8 @@ $stateWithCuisines = getStatesWithCuisines();
         </div>
     </header>
 
+    <a href="homePage.php" class="back-to-home"><i class="fas fa-arrow-left"></i> Back to Home</a>
+
     <div class="main-content">
         <div class="container">
             <?php if (count($stateWithCuisines) > 0): ?>
@@ -709,18 +593,6 @@ $stateWithCuisines = getStatesWithCuisines();
                                 <?php echo htmlspecialchars($state['name']); ?>
                             </a>
                         <?php endforeach; ?>
-                    </div>
-                </div>
-                
-                <!-- Display India Map -->
-                <div class="india-map-section">
-                    <div class="india-map-container">
-                        <h3 class="india-map-title">Explore Cuisines Across India</h3>
-                        <div class="india-map">
-                            <!-- SVG Map of India can be placed here -->
-                            <i class="fas fa-map-marked-alt fa-5x" style="color: var(--primary-color);"></i>
-                            <p style="margin-top: 20px; color: var(--gray-color);">Interactive map coming soon! For now, use the navigation above to explore state.</p>
-                        </div>
                     </div>
                 </div>
                 
@@ -746,14 +618,16 @@ $stateWithCuisines = getStatesWithCuisines();
                                         </div>
                                         <div class="cuisine-content">
                                             <h3 class="cuisine-name"><?php echo htmlspecialchars($cuisine['name']); ?></h3>
-                                            <p class="cuisine-description"><?php echo htmlspecialchars($cuisine['description']); ?></p>
+                                            <p class="cuisine-description" data-full-description="<?php echo htmlspecialchars($cuisine['description']); ?>">
+                                                <?php echo htmlspecialchars($cuisine['description']); ?>
+                                            </p>
                                             <div class="cuisine-meta">
                                                 <span class="meta-item"><i class="fas fa-utensils"></i> Traditional</span>
-                                                <span class="meta-item"><i class="fas fa-star"></i> 4.8/5</span>
+                                                <span class="meta-item"><i class="fas fa-star"></i> 4.5/5</span>
                                             </div>
-                                            <button class="cuisine-button" data-id="<?php echo $cuisine['id']; ?>" data-name="<?php echo htmlspecialchars($cuisine['name']); ?>">
+                                            <a href="cuisine-details.php?id=<?php echo $cuisine['id']; ?>" class="cuisine-button">
                                                 Explore Dishes <i class="fas fa-arrow-right"></i>
-                                            </button>
+                                            </a>
                                         </div>
                                     </div>
                                 <?php endforeach; ?>
@@ -778,25 +652,8 @@ $stateWithCuisines = getStatesWithCuisines();
         </div>
     </div>
 
-    <div id="dishes-modal" class="modal">
-        <div class="modal-container">
-            <div class="modal-header">
-                <h2 class="modal-title" id="modal-cuisine-title">Cuisine Dishes</h2>
-                <button class="modal-close" id="modal-close"><i class="fas fa-times"></i></button>
-            </div>
-            <div class="modal-body">
-                <div id="dishes-container"></div>
-            </div>
-        </div>
-    </div>
-
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const cuisineCards = document.querySelectorAll('.cuisine-card');
-            const modal = document.getElementById('dishes-modal');
-            const modalClose = document.getElementById('modal-close');
-            const modalTitle = document.getElementById('modal-cuisine-title');
-            const dishesContainer = document.getElementById('dishes-container');
             const searchInput = document.getElementById('cuisine-search');
             
             // Search functionality - enhanced to search by state and cuisine
@@ -815,7 +672,7 @@ $stateWithCuisines = getStatesWithCuisines();
                     // Check each cuisine card within this state
                     cuisineCards.forEach(card => {
                         const cuisineName = card.querySelector('.cuisine-name').textContent.toLowerCase();
-                        const cuisineDesc = card.querySelector('.cuisine-description').textContent.toLowerCase();
+                        const cuisineDesc = card.querySelector('.cuisine-description').getAttribute('data-full-description').toLowerCase();
                         
                         if (cuisineName.includes(searchTerm) || cuisineDesc.includes(searchTerm) || stateName.includes(searchTerm)) {
                             card.style.display = 'block';
@@ -834,86 +691,14 @@ $stateWithCuisines = getStatesWithCuisines();
                 });
             });
             
-            // Open modal when clicking on a cuisine card or button
-            document.querySelectorAll('.cuisine-card, .cuisine-button').forEach(element => {
-                element.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    
-                    // Get the cuisine ID and name
-                    let cuisineId, cuisineName;
-                    
-                    if (this.classList.contains('cuisine-button')) {
-                        cuisineId = this.getAttribute('data-id');
-                        cuisineName = this.getAttribute('data-name');
-                    } else {
-                        cuisineId = this.getAttribute('data-id');
-                        cuisineName = this.querySelector('.cuisine-name').textContent;
+            // Make the cuisine card clickable but exclude the button
+            document.querySelectorAll('.cuisine-card').forEach(card => {
+                card.addEventListener('click', function(e) {
+                    // Check if the click is not on the "Explore Dishes" button or its children
+                    if (!e.target.closest('.cuisine-button')) {
+                        const cuisineId = this.getAttribute('data-id');
+                        window.location.href = 'cuisine-details.php?id=' + cuisineId;
                     }
-                    
-                    // Set the modal title
-                    modalTitle.textContent = cuisineName + ' Dishes';
-                    
-                    // Show loading spinner
-                    dishesContainer.innerHTML = `
-                        <div class="loading">
-                            <div class="loading-spinner"></div>
-                        </div>
-                    `;
-                    
-                    // Show modal with animation
-                    modal.style.display = 'block';
-                    setTimeout(() => {
-                        modal.classList.add('active');
-                    }, 10);
-                    
-                    // Fetch dishes via AJAX
-                    fetch('cuisines.php?cuisine_id=' + cuisineId)
-                        .then(response => response.json())
-                        .then(dishes => {
-                            // Build dishes grid
-                            let dishesHtml = '<div class="dishes-grid">';
-                            
-                            if (dishes.length > 0) {
-                                dishes.forEach(dish => {
-                                    dishesHtml += `
-                                        <div class="dish-card">
-                                            <div class="dish-image">
-                                                <i class="fas fa-image fa-2x"></i>
-                                            </div>
-                                            <div class="dish-content">
-                                                <h3 class="dish-name">${dish.dish_name}</h3>
-                                                <p class="dish-description">${dish.description}</p>
-                                                <div class="dish-price">
-                                                    <span>$${parseFloat(dish.price).toFixed(2)}</span>
-                                                    <button class="order-btn">Order Now</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    `;
-                                });
-                            } else {
-                                dishesHtml += `
-                                    <div class="empty-state">
-                                        <i class="fas fa-utensils"></i>
-                                        <h2>No Dishes Found</h2>
-                                       <p>We're currently updating our menu for this cuisine. Check back soon!</p>
-                                    </div>
-                                `;
-                            }
-                            
-                            dishesHtml += '</div>';
-                            dishesContainer.innerHTML = dishesHtml;
-                        })
-                        .catch(error => {
-                            dishesContainer.innerHTML = `
-                                <div class="empty-state">
-                                    <i class="fas fa-exclamation-circle"></i>
-                                    <h2>Oops! Something went wrong</h2>
-                                    <p>We couldn't load the dishes. Please try again later.</p>
-                                </div>
-                            `;
-                            console.error('Error:', error);
-                        });
                 });
             });
             
@@ -935,31 +720,6 @@ $stateWithCuisines = getStatesWithCuisines();
                         });
                     }
                 });
-            });
-            
-            // Close modal
-            modalClose.addEventListener('click', closeModal);
-            
-            // Close modal when clicking outside
-            window.addEventListener('click', function(e) {
-                if (e.target === modal) {
-                    closeModal();
-                }
-            });
-            
-            // Close modal with animation
-            function closeModal() {
-                modal.classList.remove('active');
-                setTimeout(() => {
-                    modal.style.display = 'none';
-                }, 300);
-            }
-            
-            // Close modal with ESC key
-            document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape' && modal.style.display === 'block') {
-                    closeModal();
-                }
             });
         });
     </script>

@@ -431,7 +431,7 @@
                 </div>
                 <div class="menu-item">
                     <i class="fas fa-gamepad"></i>
-                    <span>Traditional Games</span>
+                    <span>Traditional Attire</span>
                 </div>
                 <div class="menu-item">
                     <i class="fas fa-calendar-alt"></i>
@@ -475,7 +475,7 @@
                             <div class="quick-reply">Popular Attractions</div>
                             <div class="quick-reply">Traditional Cuisines</div>
                             <div class="quick-reply">Cultural Events</div>
-                            <div class="quick-reply">Traditional Games</div>
+                            <div class="quick-reply">Traditional Attire</div>
                         </div>
                         <span class="message-time">11:32 AM</span>
                     </div>
@@ -747,10 +747,10 @@
                             ['Visit Information', 'Architecture', 'Sikh Heritage']);
                     }
                     else {
-                        addMessage('I\'d be happy to tell you more about India\'s rich cultural heritage! Would you like to explore historical sites, traditional cuisines, games, or upcoming cultural events?',
+                        addMessage('I\'d be happy to tell you more about India\'s rich cultural heritage! Would you like to explore historical sites, traditional cuisines, attires, or upcoming cultural events?',
                             false,
                             null,
-                            ['Popular Attractions', 'Traditional Cuisines', 'Cultural Events', 'Traditional Games']);
+                            ['Popular Attractions', 'Traditional Cuisines', 'Cultural Events', 'Traditional Attire']);
                     }
                 }, 1500);
             }

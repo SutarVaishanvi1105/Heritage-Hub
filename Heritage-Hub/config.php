@@ -16,3 +16,4 @@ if($conn === false){
 // Set charset to ensure proper display of non-Latin characters
 mysqli_set_charset($conn, "utf8mb4");
 ?>
+

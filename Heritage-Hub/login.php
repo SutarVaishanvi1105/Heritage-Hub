@@ -484,7 +484,7 @@ if (isset($_GET['registered']) && $_GET['registered'] == 1) {
                         <a class="nav-link" href="cuisines.php">Cuisines</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="games.php">Traditional Games</a>
+                        <a class="nav-link" href="games.php">Traditional Atttires</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="events.php">Events</a>
@@ -545,7 +545,7 @@ if (isset($_GET['registered']) && $_GET['registered'] == 1) {
                                     <input class="form-check-input" type="checkbox" id="remember" name="remember">
                                     <label class="form-check-label" for="remember">Remember me</label>
                                 </div>
-                                <a href="forgot-password.php" class="text-primary">Forgot Password?</a>
+                                <a href="forgot_password.php" class="text-primary">Forgot Password?</a>
                             </div>
                             
                             <button type="submit" class="btn btn-primary w-100">Login</button>
@@ -592,7 +592,7 @@ if (isset($_GET['registered']) && $_GET['registered'] == 1) {
                         <li><a href="homePage.php"><i class="fas fa-angle-right"></i> Home</a></li>
                         <li><a href="attractions.php"><i class="fas fa-angle-right"></i> Attractions</a></li>
                         <li><a href="cuisines.php"><i class="fas fa-angle-right"></i> Cuisines</a></li>
-                        <li><a href="games.php"><i class="fas fa-angle-right"></i> Traditional Games</a></li>
+                        <li><a href="attires.php"><i class="fas fa-angle-right"></i> Traditional Atttires</a></li>
                         <li><a href="events.php"><i class="fas fa-angle-right"></i> Events</a></li>
                     </ul>
                 </div>
@@ -602,8 +602,6 @@ if (isset($_GET['registered']) && $_GET['registered'] == 1) {
                         <li><a href="login.php"><i class="fas fa-angle-right"></i> Login</a></li>
                         <li><a href="register.php"><i class="fas fa-angle-right"></i> Register</a></li>
                         <li><a href="about.php"><i class="fas fa-angle-right"></i> About Us</a></li>
-                        <li><a href="contact.php"><i class="fas fa-angle-right"></i> Contact Us</a></li>
-                        <li><a href="privacy.php"><i class="fas fa-angle-right"></i> Privacy Policy</a></li>
                     </ul>
                 </div>
                 <div class="col-lg-3">
@@ -619,10 +617,6 @@ if (isset($_GET['registered']) && $_GET['registered'] == 1) {
                     <div class="contact-info">
                         <i class="fas fa-envelope"></i>
                         <span>info@heritagehub.com</span>
-                    </div>
-                    <div class="contact-info">
-                        <i class="fas fa-clock"></i>
-                        <span>Monday - Friday: 9:00 AM - 5:00 PM</span>
                     </div>
                 </div>
             </div>
