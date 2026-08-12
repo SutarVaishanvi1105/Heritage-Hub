@@ -4,7 +4,7 @@ session_start();
 
 // Redirect if user is already logged in
 if (isset($_SESSION['user_id'])) {
-    header('Location: homePage.php');
+    header('Location: index.php');
     exit;
 }
 
@@ -341,7 +341,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-light">
         <div class="container">
-            <a class="navbar-brand" href="homePage.php">Heritage Hub</a>
+            <a class="navbar-brand" href="index.php">Heritage Hub</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
                 aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
@@ -349,7 +349,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item">
-                        <a class="nav-link" href="homePage.php">Home</a>
+                        <a class="nav-link" href="index.php">Home</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="about.php">About</a>
@@ -368,7 +368,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <h1 class="page-title" data-aos="fade-up">Create an Account</h1>
             <nav aria-label="breadcrumb" data-aos="fade-up" data-aos-delay="100">
                 <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="homePage.php">Home</a></li>
+                    <li class="breadcrumb-item"><a href="index.php">Home</a></li>
                     <li class="breadcrumb-item active" aria-current="page">Register</li>
                 </ol>
             </nav>
@@ -512,7 +512,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="col-md-2 mb-4 mb-md-0">
                     <h5 class="text-uppercase mb-4">Links</h5>
                     <ul class="list-unstyled">
-                        <li class="mb-2"><a href="homePage.php" class="text-light text-decoration-none">Home</a></li>
+                        <li class="mb-2"><a href="index.php" class="text-light text-decoration-none">Home</a></li>
                         <li class="mb-2"><a href="about.php" class="text-light text-decoration-none">About</a></li>
                     </ul>
                 </div>

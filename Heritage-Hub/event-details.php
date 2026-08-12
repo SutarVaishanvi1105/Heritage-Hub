@@ -967,14 +967,14 @@ if ($eventId > 0) {
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg">
         <div class="container">
-            <a class="navbar-brand" href="homePage.php">Heritage Hub</a>
+            <a class="navbar-brand" href="index.php">Heritage Hub</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item">
-                        <a class="nav-link" href="homePage.php">Home</a>
+                        <a class="nav-link" href="index.php">Home</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="attractions.php">Attractions</a>
@@ -1178,7 +1178,7 @@ if ($eventId > 0) {
             <div class="row">
                 <div class="col-lg-4 col-md-6 mb-5">
                     <div class="footer-about">
-                        <a href="homePage.php" class="footer-logo">Heritage Hub</a>
+                        <a href="index.php" class="footer-logo">Heritage Hub</a>
                         <p>Dedicated to preserving and promoting India's rich cultural heritage through education,
                             exploration, and community engagement.</p>
                         <div class="social-icons">
@@ -1192,7 +1192,7 @@ if ($eventId > 0) {
                 <div class="col-lg-2 col-md-6 mb-5">
                     <h4 class="footer-title">Quick Links</h4>
                     <ul class="footer-links">
-                        <li><a href="homePage.php"><i class="fas fa-chevron-right"></i> Home</a></li>
+                        <li><a href="index.php"><i class="fas fa-chevron-right"></i> Home</a></li>
                         <li><a href="attractions.php"><i class="fas fa-chevron-right"></i> Attractions</a></li>
                         <li><a href="cuisines.php"><i class="fas fa-chevron-right"></i> Cuisines</a></li>
                         <li><a href="attires.php"><i class="fas fa-chevron-right"></i> Traditional Atttires</a></li>

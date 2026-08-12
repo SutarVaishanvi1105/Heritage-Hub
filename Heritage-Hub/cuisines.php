@@ -579,7 +579,7 @@ $stateWithCuisines = getStatesWithCuisines();
         </div>
     </header>
 
-    <a href="homePage.php" class="back-to-home"><i class="fas fa-arrow-left"></i> Back to Home</a>
+    <a href="index.php" class="back-to-home"><i class="fas fa-arrow-left"></i> Back to Home</a>
 
     <div class="main-content">
         <div class="container">

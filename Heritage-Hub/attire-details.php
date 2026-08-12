@@ -585,7 +585,7 @@ p {
     <div class="container mt-4">
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="homepage.php">Home</a></li>
+                <li class="breadcrumb-item"><a href="index.php">Home</a></li>
                 <li class="breadcrumb-item"><a href="attires.php">Attires</a></li>
                 <li class="breadcrumb-item active" aria-current="page"><?php echo htmlspecialchars($attire['name']); ?></li>
             </ol>

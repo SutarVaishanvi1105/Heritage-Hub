@@ -864,14 +864,14 @@ $conn->close();
     <!-- Header/Navbar -->
     <nav class="navbar">
         <div class="navbar-container">
-            <a href="homePage.php" class="navbar-brand">
+            <a href="index.php" class="navbar-brand">
                 Heritage Hub
             </a>
             <button class="mobile-toggle" id="mobileToggle">
                 <i class="fas fa-bars"></i>
             </button>
             <ul class="navbar-menu" id="navMenu">
-                <li><a href="homePage.php">Home</a></li>
+                <li><a href="index.php">Home</a></li>
                 <li><a href="attractions.php">Attractions</a></li>
                 <li><a href="cuisines.php">Cuisines</a></li>
                 <li><a href="attires.php">Traditional Attire</a></li>
@@ -1028,7 +1028,7 @@ $conn->close();
                 <div class="footer-section">
                     <h3>Quick Links</h3>
                     <ul class="footer-links">
-                        <li><a href="homePage.php"><i class="fas fa-chevron-right"></i> Home</a></li>
+                        <li><a href="index.php"><i class="fas fa-chevron-right"></i> Home</a></li>
                         <li><a href="attractions.php"><i class="fas fa-chevron-right"></i> Attractions</a></li>
                         <li><a href="cuisines.php"><i class="fas fa-chevron-right"></i> Cuisines</a></li>
                         <li><a href="attires.php"><i class="fas fa-chevron-right"></i> Traditional Attire</a></li>

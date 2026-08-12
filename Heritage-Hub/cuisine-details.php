@@ -110,6 +110,226 @@ try {
     error_log("Error fetching related cuisines: " . $e->getMessage());
     $relatedCuisines = array(); // Set empty array in case of error
 }
+
+/* =========================================================
+   CUISINE RATING SYSTEM
+   ========================================================= */
+
+// Default values
+$userRating = 0;
+
+$ratingCounts = [
+    5 => 0,
+    4 => 0,
+    3 => 0,
+    2 => 0,
+    1 => 0
+];
+
+$totalRatings = 0;
+$averageRating = 0;
+
+// ---------------------------------------------------------
+// Submit / Update Rating
+// ---------------------------------------------------------
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_rating'])) {
+
+    if (!isset($_SESSION['user_id'])) {
+
+        $_SESSION['rating_message'] = "Please login to rate this cuisine.";
+
+    } else {
+
+        $loggedInUserId = (int) $_SESSION['user_id'];
+        $submittedRating = (int) ($_POST['rating'] ?? 0);
+
+        if ($submittedRating >= 1 && $submittedRating <= 5) {
+
+            // Check whether this user already rated this cuisine
+            $checkSql = "SELECT rating_id 
+                         FROM cuisine_ratings 
+                         WHERE cuisine_id = ? AND user_id = ?";
+
+            $checkStmt = $conn->prepare($checkSql);
+
+            if ($checkStmt) {
+
+                $checkStmt->bind_param(
+                    "ii",
+                    $cuisineId,
+                    $loggedInUserId
+                );
+
+                $checkStmt->execute();
+
+                $checkResult = $checkStmt->get_result();
+
+                // User already rated -> UPDATE
+                if ($checkResult->num_rows > 0) {
+
+                    $existingRating = $checkResult->fetch_assoc();
+
+                    $updateSql = "UPDATE cuisine_ratings
+                                  SET rating = ?, created_at = NOW()
+                                  WHERE rating_id = ?";
+
+                    $updateStmt = $conn->prepare($updateSql);
+
+                    if ($updateStmt) {
+
+                        $updateStmt->bind_param(
+                            "ii",
+                            $submittedRating,
+                            $existingRating['rating_id']
+                        );
+
+                        $updateStmt->execute();
+                        $updateStmt->close();
+                    }
+
+                } 
+                // New rating -> INSERT
+                else {
+
+                    $insertSql = "INSERT INTO cuisine_ratings
+                                  (cuisine_id, user_id, rating, review_text, created_at)
+                                  VALUES (?, ?, ?, NULL, NOW())";
+
+                    $insertStmt = $conn->prepare($insertSql);
+
+                    if ($insertStmt) {
+
+                        $insertStmt->bind_param(
+                            "iii",
+                            $cuisineId,
+                            $loggedInUserId,
+                            $submittedRating
+                        );
+
+                        $insertStmt->execute();
+                        $insertStmt->close();
+                    }
+                }
+
+                $checkStmt->close();
+            }
+
+            $_SESSION['rating_message'] = "Rating submitted successfully.";
+        }
+    }
+
+    // Prevent form resubmission
+    header("Location: cuisine-details.php?id=" . $cuisineId);
+    exit();
+}
+
+
+// ---------------------------------------------------------
+// Get Current User's Rating
+// ---------------------------------------------------------
+if (isset($_SESSION['user_id'])) {
+
+    $loggedInUserId = (int) $_SESSION['user_id'];
+
+    $userRatingSql = "SELECT rating
+                      FROM cuisine_ratings
+                      WHERE cuisine_id = ? AND user_id = ?
+                      LIMIT 1";
+
+    $userRatingStmt = $conn->prepare($userRatingSql);
+
+    if ($userRatingStmt) {
+
+        $userRatingStmt->bind_param(
+            "ii",
+            $cuisineId,
+            $loggedInUserId
+        );
+
+        $userRatingStmt->execute();
+
+        $userRatingResult = $userRatingStmt->get_result();
+
+        if ($userRatingResult->num_rows > 0) {
+
+            $userRatingRow = $userRatingResult->fetch_assoc();
+
+            $userRating = (int) $userRatingRow['rating'];
+        }
+
+        $userRatingStmt->close();
+    }
+}
+
+
+// ---------------------------------------------------------
+// Get Rating Snapshot
+// ---------------------------------------------------------
+$ratingSql = "SELECT rating, COUNT(*) AS rating_count
+              FROM cuisine_ratings
+              WHERE cuisine_id = ?
+              GROUP BY rating
+              ORDER BY rating DESC";
+
+$ratingStmt = $conn->prepare($ratingSql);
+
+if ($ratingStmt) {
+
+    $ratingStmt->bind_param("i", $cuisineId);
+
+    $ratingStmt->execute();
+
+    $ratingResult = $ratingStmt->get_result();
+
+    while ($ratingRow = $ratingResult->fetch_assoc()) {
+
+        $rating = (int) $ratingRow['rating'];
+        $count = (int) $ratingRow['rating_count'];
+
+        if (isset($ratingCounts[$rating])) {
+            $ratingCounts[$rating] = $count;
+        }
+    }
+
+    $ratingStmt->close();
+}
+
+
+// ---------------------------------------------------------
+// Get Total Ratings
+// ---------------------------------------------------------
+$totalRatingsSql = "SELECT COUNT(*) AS total_ratings,
+                           COALESCE(AVG(rating), 0) AS average_rating
+                    FROM cuisine_ratings
+                    WHERE cuisine_id = ?";
+
+$totalRatingsStmt = $conn->prepare($totalRatingsSql);
+
+if ($totalRatingsStmt) {
+
+    $totalRatingsStmt->bind_param("i", $cuisineId);
+
+    $totalRatingsStmt->execute();
+
+    $totalRatingsResult = $totalRatingsStmt->get_result();
+
+    if ($totalRatingsRow = $totalRatingsResult->fetch_assoc()) {
+
+        $totalRatings = (int) $totalRatingsRow['total_ratings'];
+
+        $averageRating = round(
+            (float) $totalRatingsRow['average_rating'],
+            1
+        );
+    }
+
+    $totalRatingsStmt->close();
+}
+
+
+// Rating message
+$ratingMessage = $_SESSION['rating_message'] ?? '';
+unset($_SESSION['rating_message']);
 ?>
 
 <!DOCTYPE html>
@@ -885,61 +1105,244 @@ try {
         }
     }
 
-    /* Rating Section Styles */
+    /* =========================================================
+   CUISINE RATING SECTION
+   ========================================================= */
+
     .cuisine-rating-section {
-        margin-bottom: 60px;
-        background-color: white;
-        border-radius: 20px;
-        padding: 40px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        background: #ffffff;
+        border-radius: 18px;
+        padding: 25px 30px;
+        margin: 25px 0;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+        max-width: 750px;
+    }
+
+
+    /* Main title */
+
+    .rating-main-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #111b35;
+        margin-bottom: 15px;
+        position: relative;
+        padding-bottom: 12px;
+    }
+
+    .rating-main-title::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 55px;
+        height: 4px;
+        background: #a20707;
+        border-radius: 5px;
+    }
+
+
+    /* User rating */
+
+    .user-rating-area {
         text-align: center;
+        padding: 10px 0 20px;
     }
 
-    .rating-container {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 20px;
-    }
-
-    .rating-stars {
-        display: flex;
-        gap: 15px;
-        font-size: 2rem;
-    }
-
-    .rating-stars i {
-        color: #ddd;
-        cursor: pointer;
-        transition: all 0.2s ease;
-    }
-
-    .rating-stars i:hover,
-    .rating-stars i.active {
-        color: #ffc107;
-    }
-
-    .rating-label {
-        font-size: 1.1rem;
-        color: var(--gray-color);
-    }
-
-    .rating-submit {
-        background-color: var(--primary-color);
-        color: white;
-        border: none;
-        padding: 12px 30px;
-        border-radius: 50px;
+    .your-rating-title {
         font-size: 1rem;
+        color: #777;
+        margin-bottom: 8px;
+    }
+
+    .rating-stars-input {
+        display: flex;
+        justify-content: center;
+        gap: 3px;
+        margin: 5px 0;
+    }
+
+    .rating-star {
+        background: none;
+        border: none;
+        padding: 0;
+        font-size: 2rem;
+        color: #d8d8d8;
+        cursor: pointer;
+        transition: 0.2s ease;
+    }
+
+    .rating-star.selected,
+    .rating-star:hover {
+        color: #ffb000;
+        transform: scale(1.08);
+    }
+
+    .rating-status {
+        color: #777;
+        font-size: 0.9rem;
+        margin: 6px 0 12px;
+    }
+
+    .rating-submit-btn {
+        border: none;
+        background: #b00000;
+        color: white;
+        padding: 9px 24px;
+        border-radius: 25px;
+        font-size: 0.9rem;
         font-weight: 600;
         cursor: pointer;
-        transition: all 0.3s ease;
+        transition: 0.3s;
     }
 
-    .rating-submit:hover {
-        background-color: #8e0505;
-        transform: translateY(-3px);
-        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    .rating-submit-btn:hover {
+        background: #8e0000;
+        transform: translateY(-2px);
+    }
+
+
+    /* =========================================================
+   RATING SNAPSHOT
+   ========================================================= */
+
+    .rating-snapshot {
+        border-top: 1px solid #eeeeee;
+        padding-top: 18px;
+        margin-top: 5px;
+    }
+
+    .rating-snapshot>h3 {
+        font-size: 1.2rem;
+        color: #111b35;
+        margin-bottom: 15px;
+    }
+
+
+    /* Two columns */
+
+    .snapshot-content {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 25px;
+        align-items: start;
+    }
+
+
+    /* Snapshot rows */
+
+    .snapshot-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 7px;
+    }
+
+    .snapshot-stars {
+        width: 82px;
+        white-space: nowrap;
+        font-size: 0.85rem;
+        letter-spacing: 1px;
+    }
+
+    .snapshot-stars .filled {
+        color: #ffb000;
+    }
+
+    .snapshot-stars .empty {
+        color: #d8d8d8;
+    }
+
+    .snapshot-bar {
+        width: 110px;
+        height: 6px;
+        background: #e5e5e5;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .snapshot-bar-fill {
+        height: 100%;
+        background: #ffb000;
+        border-radius: 10px;
+    }
+
+    .snapshot-count {
+        width: 20px;
+        text-align: right;
+        font-size: 0.85rem;
+        color: #555;
+    }
+
+
+    /* =========================================================
+   OVERALL RATING
+   ========================================================= */
+
+    .overall-rating {
+        padding-left: 5px;
+    }
+
+    .overall-rating h3 {
+        font-size: 1.2rem;
+        color: #111b35;
+        margin-bottom: 15px;
+    }
+
+    .overall-rating-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .overall-label {
+        font-size: 0.95rem;
+        color: #555;
+    }
+
+    .overall-stars {
+        white-space: nowrap;
+        font-size: 1.15rem;
+        letter-spacing: 1px;
+    }
+
+    .overall-stars .filled {
+        color: #ffb000;
+    }
+
+    .overall-stars .empty {
+        color: #d8d8d8;
+    }
+
+    .average-number {
+        font-size: 1.2rem;
+        color: #222;
+    }
+
+    .total-ratings {
+        margin-top: 12px;
+        color: #777;
+        font-size: 0.85rem;
+    }
+
+
+    /* Responsive */
+
+    @media (max-width: 650px) {
+
+        .cuisine-rating-section {
+            padding: 20px;
+            max-width: 100%;
+        }
+
+        .snapshot-content {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .overall-rating {
+            padding-left: 0;
+        }
     }
     </style>
 </head>
@@ -975,8 +1378,6 @@ try {
             </div>
         </div>
     </header>
-
-
 
     <!-- Main Content -->
     <div class="main-content">
@@ -1062,26 +1463,169 @@ try {
                         </div>
                     </div>
                 </div>
+                <!-- =========================================================
+     CUISINE RATING SECTION
+     ========================================================= -->
 
-                <!-- Add this interactive element for user engagement -->
-                <div class="cuisine-rating-section">
-                    <div class="container">
-                        <h2 class="section-title">Rate This Cuisine</h2>
-                        <div class="rating-container">
-                            <div class="rating-stars">
-                                <i class="far fa-star" data-rating="1"></i>
-                                <i class="far fa-star" data-rating="2"></i>
-                                <i class="far fa-star" data-rating="3"></i>
-                                <i class="far fa-star" data-rating="4"></i>
-                                <i class="far fa-star" data-rating="5"></i>
-                            </div>
-                            <div class="rating-label">Click to rate</div>
-                            <button class="rating-submit">Submit Rating</button>
+                <section class="cuisine-rating-section">
+
+                    <h2 class="rating-main-title">Rate This Cuisine</h2>
+
+                    <!-- User Rating -->
+                    <div class="user-rating-area">
+
+                        <div class="your-rating-title">
+                            Your Rating
                         </div>
+
+                        <form method="POST" action="cuisine-details.php?id=<?php echo (int)$cuisineId; ?>">
+
+                            <div class="rating-stars-input">
+
+                                <?php for ($i = 1; $i <= 5; $i++): ?>
+
+                                <button type="button"
+                                    class="rating-star <?php echo ($i <= $userRating) ? 'selected' : ''; ?>"
+                                    data-rating="<?php echo $i; ?>" aria-label="Rate <?php echo $i; ?> stars">
+                                    ★
+                                </button>
+
+                                <?php endfor; ?>
+
+                            </div>
+
+                            <input type="hidden" name="rating" id="selected-rating"
+                                value="<?php echo (int)$userRating; ?>">
+
+                            <p class="rating-status" id="rating-status">
+
+                                <?php if ($userRating > 0): ?>
+
+                                You selected <?php echo $userRating; ?>
+                                <?php echo ($userRating == 1) ? 'star' : 'stars'; ?>
+
+                                <?php else: ?>
+
+                                Select your rating
+
+                                <?php endif; ?>
+
+                            </p>
+
+                            <button type="submit" name="submit_rating" class="rating-submit-btn">
+                                <?php echo ($userRating > 0) ? 'Update Rating' : 'Submit Rating'; ?>
+                            </button>
+
+                        </form>
+
                     </div>
-                </div>
 
 
+                    <!-- Rating Snapshot -->
+                    <div class="rating-snapshot">
+
+                        <h3>Rating Snapshot</h3>
+
+                        <div class="snapshot-content">
+
+                            <div class="snapshot-left">
+
+                                <?php
+                $maxRatingCount = max($ratingCounts);
+                ?>
+
+                                <?php for ($rating = 5; $rating >= 1; $rating--): ?>
+
+                                <?php
+                    $count = $ratingCounts[$rating];
+
+                    if ($maxRatingCount > 0) {
+                        $percentage = ($count / $maxRatingCount) * 100;
+                    } else {
+                        $percentage = 0;
+                    }
+                    ?>
+
+                                <div class="snapshot-row">
+
+                                    <div class="snapshot-stars">
+
+                                        <?php for ($star = 5; $star >= 1; $star--): ?>
+
+                                        <span class="<?php echo ($star <= $rating) ? 'filled' : 'empty'; ?>">
+                                            ★
+                                        </span>
+
+                                        <?php endfor; ?>
+
+                                    </div>
+
+                                    <div class="snapshot-bar">
+
+                                        <div class="snapshot-bar-fill" style="width: <?php echo $percentage; ?>%;">
+                                        </div>
+
+                                    </div>
+
+                                    <span class="snapshot-count">
+                                        <?php echo $count; ?>
+                                    </span>
+
+                                </div>
+
+                                <?php endfor; ?>
+
+                            </div>
+
+
+                            <!-- Overall Rating -->
+                            <div class="overall-rating">
+
+                                <h3>Overall Rating</h3>
+
+                                <div class="overall-rating-row">
+
+                                    <span class="overall-label">
+                                        Overall
+                                    </span>
+
+                                    <span class="overall-stars">
+
+                                        <?php
+                        $roundedRating = round($averageRating);
+                        ?>
+
+                                        <?php for ($i = 1; $i <= 5; $i++): ?>
+
+                                        <span class="<?php echo ($i <= $roundedRating) ? 'filled' : 'empty'; ?>">
+                                            ★
+                                        </span>
+
+                                        <?php endfor; ?>
+
+                                    </span>
+
+                                    <strong class="average-number">
+                                        <?php echo number_format($averageRating, 1); ?>
+                                    </strong>
+
+                                </div>
+
+                                <p class="total-ratings">
+
+                                    Based on
+                                    <strong><?php echo $totalRatings; ?></strong>
+                                    <?php echo ($totalRatings == 1) ? 'rating' : 'ratings'; ?>
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </section>
 
                 <!-- Related Cuisines -->
                 <?php if (count($relatedCuisines) > 0): ?>
@@ -1196,59 +1740,43 @@ try {
             });
         });
 
-        document.addEventListener('DOMContentLoaded', function() {
-            // Rating functionality
-            const stars = document.querySelectorAll('.rating-stars i');
-            const ratingLabel = document.querySelector('.rating-label');
-            const ratingSubmit = document.querySelector('.rating-submit');
-            let selectedRating = 0;
+        document.addEventListener("DOMContentLoaded", function() {
 
-            stars.forEach(star => {
-                star.addEventListener('click', function() {
-                    selectedRating = parseInt(this.getAttribute('data-rating'));
-                    updateRatingDisplay();
+            const stars = document.querySelectorAll(".rating-star");
+            const ratingInput = document.getElementById("selected-rating");
+            const ratingStatus = document.getElementById("rating-status");
 
-                    // Update the label
-                    ratingLabel.textContent =
-                        `You selected ${selectedRating} ${selectedRating === 1 ? 'star' : 'stars'}`;
+            stars.forEach(function(star) {
+
+                star.addEventListener("click", function() {
+
+                    const selectedRating = parseInt(
+                        this.getAttribute("data-rating")
+                    );
+
+                    ratingInput.value = selectedRating;
+
+                    stars.forEach(function(item) {
+
+                        const itemRating = parseInt(
+                            item.getAttribute("data-rating")
+                        );
+
+                        if (itemRating <= selectedRating) {
+                            item.classList.add("selected");
+                        } else {
+                            item.classList.remove("selected");
+                        }
+
+                    });
+
+                    ratingStatus.textContent =
+                        "You selected " +
+                        selectedRating +
+                        (selectedRating === 1 ? " star" : " stars");
                 });
+
             });
 
-            function updateRatingDisplay() {
-                stars.forEach(star => {
-                    const rating = parseInt(star.getAttribute('data-rating'));
-                    if (rating <= selectedRating) {
-                        star.classList.remove('far');
-                        star.classList.add('fas', 'active');
-                    } else {
-                        star.classList.remove('fas', 'active');
-                        star.classList.add('far');
-                    }
-                });
-            }
-
-            ratingSubmit.addEventListener('click', function() {
-                if (selectedRating > 0) {
-                    // Here you would normally send this to your server
-                    // For now, just show a thank you message
-                    this.textContent = 'Thanks for rating!';
-                    this.disabled = true;
-
-                    // You could also add a small animation
-                    this.style.backgroundColor = '#4caf50';
-
-                    setTimeout(() => {
-                        this.textContent = 'Rating Submitted';
-                    }, 2000);
-                } else {
-                    ratingLabel.textContent = 'Please select a rating first';
-                    ratingLabel.style.color = 'red';
-
-                    setTimeout(() => {
-                        ratingLabel.textContent = 'Click to rate';
-                        ratingLabel.style.color = '';
-                    }, 2000);
-                }
-            });
         });
         </script>

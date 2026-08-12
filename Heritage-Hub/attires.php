@@ -653,14 +653,14 @@ $conn->close();
     <!-- Header/Navbar -->
     <nav class="navbar">
         <div class="navbar-container">
-            <a href="homePage.php" class="navbar-brand" >
+            <a href="index.php" class="navbar-brand" >
                  Heritage Hub
             </a>
             <button class="mobile-toggle" id="mobileToggle">
                 <i class="fas fa-bars"></i>
             </button>
             <ul class="navbar-menu" id="navMenu">
-                <li><a href="homePage.php">Home</a></li>
+                <li><a href="index.php">Home</a></li>
                 <li><a href="attractions.php">Attractions</a></li>
                 <li><a href="cuisines.php">Cuisines</a></li>
                 <li><a href="attires.php" class="active">Traditional Attire</a></li>

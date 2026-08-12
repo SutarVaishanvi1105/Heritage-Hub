@@ -4,7 +4,7 @@ session_start();
 
 // Redirect if logged in
 if (isset($_SESSION['user_id'])) {
-    header('Location: homePage.php');
+    header('Location: index.php');
     exit;
 }
 

@@ -1,26 +1,22 @@
-# Heritage Hub - Large Files
-
-# ZIP backup
-Heritage-Hub.zip
-
-# All videos
-videos/
-Heritage-Hub/uploads/videos/
-Heritage-Hub/**/*.mp4
-
-# Uploaded/generated media
-Heritage-Hub/uploads/
+# XAMPP / local files
+xampp/
+*.log
 
 # Environment / secrets
 .env
-
-# Logs
-*.log
 
 # Temporary files
 *.tmp
 *.temp
 
-# IDE / editor files
+# IDE files
 .vscode/
 .idea/
+
+# OS files
+Thumbs.db
+.DS_Store
+
+*.mp4
+*.mov
+*.mkvgit status

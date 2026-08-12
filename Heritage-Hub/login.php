@@ -4,7 +4,7 @@ session_start();
 
 // Redirect if user is already logged in
 if (isset($_SESSION['user_id'])) {
-    header('Location: homePage.php');
+    header('Location: index.php');
     exit;
 }
 
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $update_stmt->execute([$user['id']]);
                 
                 // Redirect to home page
-                header('Location: homePage.php');
+                header('Location: index.php');
                 exit;
             } else {
                 $error_message = 'Invalid email or password. Please try again.';
@@ -468,14 +468,14 @@ if (isset($_GET['registered']) && $_GET['registered'] == 1) {
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg">
         <div class="container">
-            <a class="navbar-brand" href="homePage.php">Heritage Hub</a>
+            <a class="navbar-brand" href="index.php">Heritage Hub</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item">
-                        <a class="nav-link" href="homePage.php">Home</a>
+                        <a class="nav-link" href="index.php">Home</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="attractions.php">Attractions</a>
@@ -506,7 +506,7 @@ if (isset($_GET['registered']) && $_GET['registered'] == 1) {
             <h1 class="page-title">Login</h1>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="homePage.php">Home</a></li>
+                    <li class="breadcrumb-item"><a href="index.php">Home</a></li>
                     <li class="breadcrumb-item active" aria-current="page">Login</li>
                 </ol>
             </nav>
@@ -589,7 +589,7 @@ if (isset($_GET['registered']) && $_GET['registered'] == 1) {
                 <div class="col-lg-2 col-md-6 mb-5 mb-md-0">
                     <h4 class="footer-title">Quick Links</h4>
                     <ul class="footer-links">
-                        <li><a href="homePage.php"><i class="fas fa-angle-right"></i> Home</a></li>
+                        <li><a href="index.php"><i class="fas fa-angle-right"></i> Home</a></li>
                         <li><a href="attractions.php"><i class="fas fa-angle-right"></i> Attractions</a></li>
                         <li><a href="cuisines.php"><i class="fas fa-angle-right"></i> Cuisines</a></li>
                         <li><a href="attires.php"><i class="fas fa-angle-right"></i> Traditional Atttires</a></li>

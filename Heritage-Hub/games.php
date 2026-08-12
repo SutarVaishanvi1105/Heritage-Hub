@@ -270,7 +270,7 @@
 </head>
 
 <body>
-    <a href="homePage.php" class="back-button">
+    <a href="index.php" class="back-button">
         <i class="fas fa-arrow-left"></i>Back to Home
     </a>
     <div class="container">

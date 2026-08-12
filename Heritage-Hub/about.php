@@ -496,9 +496,9 @@ $aboutInfo = [
     <header>
         <div class="container">
             <nav class="navbar">
-                <a href="homePage.php" class="logo">Heritage Hub</a>
+                <a href="index.php" class="logo">Heritage Hub</a>
                 <ul class="nav-links">
-                    <li><a href="homePage.php">Home</a></li>
+                    <li><a href="index.php">Home</a></li>
                     <li><a href="about.php" class="active">About</a></li>
                     <li><a href="attractions.php">Attractions</a></li>
                     <li><a href="cuisines.php">Cuisines</a></li>
