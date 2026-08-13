@@ -6,7 +6,8 @@ xampp/
 .env
 
 # Temporary files
-*.tmp
+*.tmpgit commit -m "Add gitignore"
+
 *.temp
 
 # IDE files
